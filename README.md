@@ -1,3 +1,21 @@
+# Tawzeef-elkedseen
+
+Separate copy of Tawzeef for مكتب توظيف القديسين (made 2026-12-08 from tawzeef `e11a537` /
+Tawzeef-Api `2ba6673`). Custom changes for El-Kedseen go here only; general changes for every
+church office go to the main Tawzeef. The two are fully independent — no git remote links them.
+
+| | Main Tawzeef | El-Kedseen copy |
+|---|---|---|
+| Frontend folder | `C:\projects\Tawzeef` | `C:\projects\Tawzeef-elkedseen` |
+| Backend folder | `C:\projects\Tawzeef-Api` | `C:\projects\Tawzeef-elkedseen-Api` |
+| Frontend dev port | 5173 | 5185 |
+| Backend dev port | 5280 | 5281 |
+| Dev database | `Tawzeef.Dev` | `Tawzeef.Elkedseen.Dev` |
+| JWT issuer/key | Tawzeef | Tawzeef-Elkedseen (own key) |
+
+Before deploying: set this copy's own `App:FrontendBaseUrl` (still the main site's URL) and its
+own production connection string / CORS origins on the server.
+
 # Tawzeef API (توظيف)
 
 The backend for Tawzeef, a multi-tenant employment platform for church employment offices —
