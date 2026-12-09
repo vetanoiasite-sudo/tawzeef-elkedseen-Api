@@ -3,6 +3,7 @@ using Tawzeef.Api.Authorization;
 using Tawzeef.Api.Common;
 using Tawzeef.Application.Features.JobAdvertisements;
 using Tawzeef.Application.Features.JobApplications;
+using Tawzeef.Application.Features.CvTopUps;
 using Tawzeef.Application.Features.Refunds;
 using Tawzeef.Domain.Contracts;
 using Tawzeef.Domain.Enums;
@@ -14,7 +15,7 @@ namespace Tawzeef.Api.Controllers;
 [Route("api/office/job-advertisements")]
 public class OfficeJobAdvertisementsController(
     IJobAdvertisementReviewService service, IApplicantReviewService applicantReviewService, ICurrentUser currentUser, IPermissionChecker permissionChecker,
-    IAdvertisementRefundService refundService) : ApiControllerBase
+    IAdvertisementRefundService refundService, ICvTopUpService cvTopUps) : ApiControllerBase
 {
     [HttpGet]
     [RequiresPermission("jobadvertisements.review")]
@@ -93,6 +94,30 @@ public class OfficeJobAdvertisementsController(
             RequireOfficeId(), RequireUserId(), id, new RefundInputDto { Mode = request.Mode, Value = request.Value },
             stream, request.File.FileName, request.File.ContentType, request.File.Length, ct));
     }
+
+    /// <summary>2026-12-09: the company's CV top-up requests on this ad (package upgrade / extra CVs).</summary>
+    [HttpGet("{id:guid}/cv-topups")]
+    [RequiresPermission("jobadvertisements.review")]
+    public async Task<IActionResult> ListCvTopUps(Guid id, CancellationToken ct)
+        => Respond(await cvTopUps.ListForOfficeAsync(RequireOfficeId(), id, ct));
+
+    [HttpPost("cv-topups/{topUpId:guid}/confirm")]
+    [RequiresPermission("advertisementpayments.record")]
+    public async Task<IActionResult> ConfirmCvTopUp(Guid topUpId, [FromForm] ConfirmAdvertisementPaymentRequest request, CancellationToken ct)
+    {
+        if (request.File is null || request.File.Length == 0)
+            return Respond(Tawzeef.Application.Common.ServiceResult.Invalid("صورة إيصال الدفع مطلوبة."));
+
+        await using var stream = request.File.OpenReadStream();
+        return Respond(await cvTopUps.ConfirmAsync(
+            RequireOfficeId(), RequireUserId(), topUpId,
+            stream, request.File.FileName, request.File.ContentType, request.File.Length, ct));
+    }
+
+    [HttpPost("cv-topups/{topUpId:guid}/reject")]
+    [RequiresPermission("advertisementpayments.record")]
+    public async Task<IActionResult> RejectCvTopUp(Guid topUpId, [FromBody] RejectCvTopUpDto dto, CancellationToken ct)
+        => Respond(await cvTopUps.RejectAsync(RequireOfficeId(), RequireUserId(), topUpId, dto.Reason, ct));
 
     [HttpGet("refunds/{refundId:guid}/receipt")]
     [RequiresPermission("jobadvertisements.review")]

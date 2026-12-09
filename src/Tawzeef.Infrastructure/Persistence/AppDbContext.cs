@@ -51,6 +51,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : IdentityUser
     public DbSet<JobCategory> JobCategories => Set<JobCategory>();
     public DbSet<AdvertisementPayment> AdvertisementPayments => Set<AdvertisementPayment>();
     public DbSet<AdvertisementRefund> AdvertisementRefunds => Set<AdvertisementRefund>();
+    public DbSet<JobAdvertisementCvTopUp> JobAdvertisementCvTopUps => Set<JobAdvertisementCvTopUp>();
     public DbSet<JobApplication> JobApplications => Set<JobApplication>();
     public DbSet<ApplicationStatusHistory> ApplicationStatusHistories => Set<ApplicationStatusHistory>();
     public DbSet<Interview> Interviews => Set<Interview>();

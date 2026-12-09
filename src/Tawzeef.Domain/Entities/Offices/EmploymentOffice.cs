@@ -27,6 +27,11 @@ public class EmploymentOffice : IEntity
     /// yet just gets the plain approval message, no broken placeholder.</summary>
     public string? PaymentContactPhone { get; set; }
 
+    /// <summary>2026-12-09: the price of one extra CV a company can buy for a paid job ad
+    /// (JobAdvertisementCvTopUp, ExtraCvs). Null = the office doesn't sell extra CVs (upgrading
+    /// to a higher package is still possible). Currency EGP, like the packages.</summary>
+    public decimal? ExtraCvPrice { get; set; }
+
     public OfficeStatus Status { get; set; } = OfficeStatus.Active;
 
     /// <summary>Office photo/logo — public, no review workflow, same reasoning as

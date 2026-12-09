@@ -3,6 +3,7 @@ using Tawzeef.Api.Authorization;
 using Tawzeef.Api.Common;
 using Tawzeef.Application.Features.JobAdvertisements;
 using Tawzeef.Application.Common;
+using Tawzeef.Application.Features.CvTopUps;
 using Tawzeef.Application.Features.EmployerStaff;
 using Tawzeef.Application.Features.JobApplications;
 using Tawzeef.Domain.Contracts;
@@ -12,7 +13,8 @@ namespace Tawzeef.Api.Controllers;
 /// <summary>Employer self-service — API_DOCUMENTATION.md §3.6/§3.8's /api/employer/job-advertisements routes.</summary>
 [Route("api/employer/job-advertisements")]
 public class EmployerJobAdvertisementsController(
-    IJobAdvertisementService service, IApplicantReviewService applicantReviewService, IEmployerStaffService staff, ICurrentUser currentUser) : ApiControllerBase
+    IJobAdvertisementService service, IApplicantReviewService applicantReviewService, IEmployerStaffService staff, ICvTopUpService cvTopUps,
+    ICurrentUser currentUser) : ApiControllerBase
 {
     [HttpGet]
     public async Task<IActionResult> List([FromQuery] JobAdvertisementQueryDto query, CancellationToken ct)
@@ -55,6 +57,22 @@ public class EmployerJobAdvertisementsController(
     [RequiresPermission("jobapplications.view")]
     public async Task<IActionResult> ListApplicants(Guid id, [FromQuery] JobApplicationQueryDto query, CancellationToken ct)
         => RespondPaged(await applicantReviewService.ListForEmployerAsync(RequireUserId(), id, query, ct));
+
+    /// <summary>2026-12-09: see more CVs — what's possible now, the waiting request and history.</summary>
+    [HttpGet("{id:guid}/cv-topups")]
+    public async Task<IActionResult> GetCvTopUps(Guid id, CancellationToken ct)
+        => Respond(await cvTopUps.GetForEmployerAsync(RequireUserId(), id, ct));
+
+    [HttpPost("{id:guid}/cv-topups")]
+    // Same permission as creating an ad: the owner and the company's staff (2026-12-09).
+    [RequiresPermission("jobadvertisements.create")]
+    public async Task<IActionResult> RequestCvTopUp(Guid id, [FromBody] RequestCvTopUpDto dto, CancellationToken ct)
+        => Respond(await cvTopUps.RequestAsync(RequireUserId(), id, dto, ct));
+
+    [HttpPost("cv-topups/{topUpId:guid}/cancel")]
+    [RequiresPermission("jobadvertisements.create")]
+    public async Task<IActionResult> CancelCvTopUp(Guid topUpId, CancellationToken ct)
+        => Respond(await cvTopUps.CancelAsync(RequireUserId(), topUpId, ct));
 
     /// <summary>Records "who did what" for the company (2026-12-08) after a successful change.</summary>
     private async Task<IActionResult> Logged(ServiceResult<JobAdvertisementDto> result, string verb, CancellationToken ct)

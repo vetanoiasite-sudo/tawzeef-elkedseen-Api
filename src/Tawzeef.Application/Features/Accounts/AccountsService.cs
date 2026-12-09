@@ -91,10 +91,14 @@ public class AccountsService(IUnitOfWork uow, IFileStorage fileStorage) : IAccou
             p => p.OfficeId == officeId && p.PaymentStatus == PaymentStatus.Paid && p.PaidAt >= start && p.PaidAt < end, ct: ct);
         var refunds = await uow.Repository<AdvertisementRefund>().ListAsync(
             r => r.OfficeId == officeId && r.RefundedAt >= start && r.RefundedAt < end, ct: ct);
+        // 2026-12-09: paid CV top-ups (package upgrade / extra CVs) are money in too.
+        var topUps = await uow.Repository<JobAdvertisementCvTopUp>().ListAsync(
+            t => t.OfficeId == officeId && t.Status == CvTopUpStatus.Paid && t.PaidAt >= start && t.PaidAt < end, ct: ct);
 
         // Ads behind every row — refunds point at ads whose payments may be outside this period.
         var jobAdIds = jobPayments.Select(p => p.JobAdvertisementId)
-            .Concat(refunds.Where(r => r.Kind == AdvertisementKind.Job).Select(r => r.AdvertisementId)).Distinct().ToList();
+            .Concat(refunds.Where(r => r.Kind == AdvertisementKind.Job).Select(r => r.AdvertisementId))
+            .Concat(topUps.Select(t => t.JobAdvertisementId)).Distinct().ToList();
         var commercialAdIds = commercialPayments.Select(p => p.CommercialAdId)
             .Concat(refunds.Where(r => r.Kind == AdvertisementKind.Commercial).Select(r => r.AdvertisementId)).Distinct().ToList();
         var jobAds = jobAdIds.Count == 0 ? [] : await uow.Repository<JobAdvertisement>().ListAsync(a => jobAdIds.Contains(a.Id), ct: ct);
@@ -110,7 +114,7 @@ public class AccountsService(IUnitOfWork uow, IFileStorage fileStorage) : IAccou
             (await uow.Repository<Advertiser>().ListAsync(a => advertiserIds.Contains(a.Id), ct: ct)).ToDictionary(a => a.Id, a => a.DisplayName);
 
         var staffIds = jobPayments.Select(p => p.RecordedBy).Concat(commercialPayments.Select(p => p.RecordedBy))
-            .Concat(refunds.Select(r => r.RefundedBy)).Distinct().ToList();
+            .Concat(refunds.Select(r => r.RefundedBy)).Concat(topUps.Where(t => t.RecordedBy != null).Select(t => t.RecordedBy!.Value)).Distinct().ToList();
         var staffNames = staffIds.Count == 0 ? [] :
             (await uow.Repository<ApplicationUser>().ListAsync(u => staffIds.Contains(u.Id), ct: ct)).ToDictionary(u => u.Id, u => u.FullName);
 
@@ -186,6 +190,24 @@ public class AccountsService(IUnitOfWork uow, IFileStorage fileStorage) : IAccou
                 RecordedByName = staffNames.GetValueOrDefault(r.RefundedBy, string.Empty),
                 ReceiptUrl = $"/api/office/accounts/refunds/{r.Id}/receipt",
                 RefundPercent = r.Percent,
+            });
+        }
+        foreach (var t in topUps)
+        {
+            entries.Add(new AccountsPaymentListItemDto
+            {
+                Id = t.Id,
+                Kind = AccountsEntryKinds.CvTopUp,
+                AdKind = nameof(AdvertisementKind.Job),
+                AdTitle = jobAdsById.GetValueOrDefault(t.JobAdvertisementId)?.Title ?? string.Empty,
+                EmployerDisplayName = JobPayer(t.JobAdvertisementId),
+                Amount = t.Amount,
+                Currency = t.Currency,
+                PaidAt = t.PaidAt,
+                RecordedByName = t.RecordedBy is { } by ? staffNames.GetValueOrDefault(by, string.Empty) : string.Empty,
+                ReceiptUrl = $"/api/office/accounts/cv-topups/{t.Id}/receipt",
+                PackageName = t.Kind == CvTopUpKind.PackageUpgrade ? t.ToPackageName : null,
+                ExtraCvCount = t.ExtraCvCount,
             });
         }
         return entries;

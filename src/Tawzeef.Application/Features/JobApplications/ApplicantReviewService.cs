@@ -196,7 +196,7 @@ public class ApplicantReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
         // always free and never re-checked against the quota. CvViewLimit null means unlimited.
         var alreadyUnlocked = application!.CvViewedAt is not null;
         if (!alreadyUnlocked && ad!.CvViewLimit is { } limit && ad.CvViewsUsed >= limit)
-            return ServiceResult<CvFileDto>.Forbidden("خلصت عدد الـCVs المتاحة في باقتك لهذا الإعلان.");
+            return ServiceResult<CvFileDto>.Forbidden("خلصت عدد الـCVs المتاحة في باقتك لهذا الإعلان — تقدر تزوّدها من صفحة الإعلان (ترقية الباقة أو CVs زيادة).");
 
         // Confirmed 2026-12-02: a Cv is optional, so it may not exist at all — and even when
         // uploaded, an employer must never see one the office hasn't reviewed and approved yet

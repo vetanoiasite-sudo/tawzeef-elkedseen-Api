@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Tawzeef.Api.Authorization;
 using Tawzeef.Api.Common;
 using Tawzeef.Application.Features.Accounts;
+using Tawzeef.Application.Features.CvTopUps;
 using Tawzeef.Application.Features.Refunds;
 using Tawzeef.Domain.Contracts;
 using Tawzeef.Domain.Enums;
@@ -11,7 +12,8 @@ namespace Tawzeef.Api.Controllers;
 /// <summary>The office's own "الحسابات" ledger of confirmed advertisement payments — office-scoped
 /// only (2026-11-25 product decision: no cross-office/super-admin rollup).</summary>
 [Route("api/office/accounts")]
-public class OfficeAccountsController(IAccountsService service, IAdvertisementRefundService refundService, ICurrentUser currentUser) : ApiControllerBase
+public class OfficeAccountsController(
+    IAccountsService service, IAdvertisementRefundService refundService, ICvTopUpService cvTopUps, ICurrentUser currentUser) : ApiControllerBase
 {
     [HttpGet("payments")]
     [RequiresPermission("advertisementpayments.view")]
@@ -40,6 +42,18 @@ public class OfficeAccountsController(IAccountsService service, IAdvertisementRe
     public async Task<IActionResult> GetRefundReceipt(Guid id, CancellationToken ct)
     {
         var result = await refundService.GetReceiptAsync(RequireOfficeId(), id, null, ct);
+        if (!result.IsSuccess) return Respond(result);
+
+        var file = result.Data!;
+        return File(file.Content, string.IsNullOrWhiteSpace(file.ContentType) ? "application/octet-stream" : file.ContentType, file.FileName);
+    }
+
+    /// <summary>A paid CV top-up's receipt (2026-12-09).</summary>
+    [HttpGet("cv-topups/{id:guid}/receipt")]
+    [RequiresPermission("advertisementpayments.view")]
+    public async Task<IActionResult> GetCvTopUpReceipt(Guid id, CancellationToken ct)
+    {
+        var result = await cvTopUps.GetReceiptAsync(RequireOfficeId(), id, ct);
         if (!result.IsSuccess) return Respond(result);
 
         var file = result.Data!;

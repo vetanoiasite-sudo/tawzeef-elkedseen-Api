@@ -25,6 +25,8 @@ public static class AccountsEntryKinds
     public const string JobAdPayment = "JobAdPayment";
     public const string CommercialAdPayment = "CommercialAdPayment";
     public const string Refund = "Refund";
+    /// <summary>2026-12-09: a paid package upgrade / extra CVs on a job ad (JobAdvertisementCvTopUp).</summary>
+    public const string CvTopUp = "CvTopUp";
 }
 
 /// <summary>One row of the office's own "الحسابات المالية" ledger (2026-12-08): money in from a
@@ -59,6 +61,9 @@ public class AccountsPaymentListItemDto
 
     /// <summary>Refunds entered as a percentage.</summary>
     public decimal? RefundPercent { get; set; }
+
+    /// <summary>CvTopUp rows bought as extra CVs: how many (an upgrade shows PackageName instead).</summary>
+    public int? ExtraCvCount { get; set; }
 
     /// <summary>Confirmed 2026-12-03 (product owner): marks a payment made at a price that's no
     /// longer the package's current one ("سعر قديم"), with the current price for comparison.</summary>
