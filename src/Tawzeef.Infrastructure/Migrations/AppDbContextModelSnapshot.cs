@@ -1535,6 +1535,12 @@ namespace Tawzeef.Infrastructure.Migrations
                     b.Property<decimal?>("PackagePrice")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<DateTime?>("PaymentDueAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("PaymentDueReminderSentAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("PendingApplicantsLastNotifiedAt")
                         .HasColumnType("datetime2");
 
@@ -1601,6 +1607,9 @@ namespace Tawzeef.Infrastructure.Migrations
 
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
+
+                    b.Property<DateTime?>("StoppedForNonPaymentAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<bool>("StudentsAllowed")
                         .HasColumnType("bit");

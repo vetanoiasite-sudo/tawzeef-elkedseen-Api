@@ -132,6 +132,10 @@ public class JobAdvertisementListItemDto
     public DateTime? SubmittedAt { get; set; }
     public DateTime? PublishedAt { get; set; }
     public DateTime? ExpiresAt { get; set; }
+    /// <summary>2026-12-09: the 3-day payment deadline (null once paid) and when the ad was stopped
+    /// for non-payment (UnpaidJobAdvertisements).</summary>
+    public DateTime? PaymentDueAt { get; set; }
+    public DateTime? StoppedForNonPaymentAt { get; set; }
 
     /// <summary>Only populated on the office review queue — the employer's own list already knows
     /// whose ads they are.</summary>
@@ -186,6 +190,10 @@ public class JobAdvertisementDto
     public string? RejectionReason { get; set; }
     public DateTime? PublishedAt { get; set; }
     public DateTime? ExpiresAt { get; set; }
+    /// <summary>2026-12-09: the 3-day payment deadline (null once paid) and when the ad was stopped
+    /// for non-payment (UnpaidJobAdvertisements).</summary>
+    public DateTime? PaymentDueAt { get; set; }
+    public DateTime? StoppedForNonPaymentAt { get; set; }
 
     /// <summary>Which of the employer's offices this ad posts through — shown now that an employer
     /// may post through several (confirmed 2026-11-24).</summary>

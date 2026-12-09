@@ -73,6 +73,7 @@ public static class ApplicationDI
         services.AddScoped<IDataEntryService, DataEntryService>();
         services.AddScoped<IEmployerStaffService, EmployerStaffService>();
         services.AddHostedService<FollowUpNotificationService>();
+        services.AddHostedService<UnpaidJobAdvertisementService>();
         return services;
     }
 }

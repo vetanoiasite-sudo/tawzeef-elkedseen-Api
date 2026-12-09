@@ -47,6 +47,10 @@ public class JobAdvertisementReviewService(
             pageSize,
             a => a.OfficeId == officeId
                 && (!query.Status.HasValue || a.Status == query.Status.Value)
+                // "Awaiting payment" without a status (office dashboard) = live unpaid ads plus the
+                // ones stopped for non-payment (2026-12-09) — not old ended ones.
+                && (paidAdIds == null || query.Status.HasValue
+                    || a.Status == JobAdvertisementStatus.Published || a.Status == JobAdvertisementStatus.ApprovedAwaitingPayment)
                 && (paidAdIds == null || !paidAdIds.Contains(a.Id)),
             orderBy: a => a.CreationDate,
             descending: true,
@@ -239,6 +243,8 @@ public class JobAdvertisementReviewService(
         {
             ad.PublishedAt = DateTime.UtcNow;
             ad.ExpiresAt = ad.PublishedAt.Value.AddDays(ad.PackageDurationDays ?? package.DurationDays);
+            // 2026-12-09: unpaid after 3 days → stopped (UnpaidJobAdvertisementService).
+            ad.PaymentDueAt = ad.PublishedAt.Value.Add(UnpaidJobAdvertisements.PaymentWindow);
         }
         uow.Repository<JobAdvertisement>().Update(ad);
 
@@ -250,9 +256,14 @@ public class JobAdvertisementReviewService(
             ? string.Empty
             : $" برجاء سداد مستحقات الإعلان من خلال التواصل مع {office.PaymentContactPhone}.";
 
+        var isPaid = await uow.Repository<AdvertisementPayment>().AnyAsync(
+            p => p.JobAdvertisementId == ad.Id && p.PaymentStatus == PaymentStatus.Paid, ct);
+        var deadlineNote = !isPaid && ad.PaymentDueAt is { } due
+            ? $" لازم السداد قبل {ArabicDateFormatter.FormatDateTime(due)}، وإلا الإعلان هيتوقف تلقائي ومش هيظهر للباحثين لحد ما تدفع."
+            : string.Empty;
         await NotifyEmployerAsync(
             ad, "JobAdvertisement.Approved",
-            $"تم نشر إعلانك \"{ad.Title}\" — الباحثين عن عمل يقدروا يقدّموا عليه دلوقتي. أكّد السداد عشان تقدر تشوف بيانات المتقدمين.{paymentContactSuffix}", ct);
+            $"تم نشر إعلانك \"{ad.Title}\" — الباحثين عن عمل يقدروا يقدّموا عليه دلوقتي. أكّد السداد عشان تقدر تشوف بيانات المتقدمين.{deadlineNote}{paymentContactSuffix}", ct);
         await NotifyMatchingJobSeekersAsync(ad, ct);
 
         await uow.SaveChangesAsync(ct);
@@ -429,11 +440,27 @@ public class JobAdvertisementReviewService(
         // inline, so the employer no longer gets a "payment confirmed" email from the losing request.
         await SavePaymentOrDiscardReceiptAsync(receiptStorageKey, ct);
 
-        // Confirmed 2026-11-30: Status/PublishedAt/ExpiresAt/CvViewLimit are NOT touched here
-        // anymore — they were already set at ApproveAsync (the ad has been live since approval).
-        // This action only records the payment, which is what unlocks the employer's view of
-        // applicant contact info/CV (ApplicantReviewService's own payment gate).
-        await NotifyEmployerAsync(ad, "JobAdvertisement.Published", $"تم تأكيد سداد إعلانك \"{ad.Title}\" — بيانات المتقدمين بقت متاحة لك دلوقتي.", ct);
+        // Confirmed 2026-11-30: PublishedAt/ExpiresAt/CvViewLimit are NOT touched here — they were
+        // already set at ApproveAsync (the ad has been live since approval). The payment unlocks the
+        // employer's view of applicant contact info/CV (ApplicantReviewService's own payment gate),
+        // and (2026-12-09) brings back an ad that was stopped for non-payment. The clock isn't
+        // extended — same as a pause (WORKFLOWS §5), the package's days keep counting.
+        ad.PaymentDueAt = null;
+        var restarted = false;
+        if (ad.Status == JobAdvertisementStatus.ApprovedAwaitingPayment && ad.StoppedForNonPaymentAt is not null)
+        {
+            ad.StoppedForNonPaymentAt = null;
+            restarted = ad.ExpiresAt is null || ad.ExpiresAt > DateTime.UtcNow;
+            ad.Status = restarted ? JobAdvertisementStatus.Published : JobAdvertisementStatus.Expired;
+        }
+        uow.Repository<JobAdvertisement>().Update(ad);
+
+        await NotifyEmployerAsync(
+            ad, "JobAdvertisement.Published",
+            restarted
+                ? $"تم تأكيد سداد إعلانك \"{ad.Title}\" — رجع يتنشر للباحثين، وبيانات المتقدمين بقت متاحة لك دلوقتي."
+                : $"تم تأكيد سداد إعلانك \"{ad.Title}\" — بيانات المتقدمين بقت متاحة لك دلوقتي.",
+            ct);
 
         await uow.SaveChangesAsync(ct);
 

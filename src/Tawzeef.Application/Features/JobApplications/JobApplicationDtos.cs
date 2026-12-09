@@ -50,6 +50,16 @@ public class ApplicantListItemDto
     /// not a signed query-string token, since no such file-serving infrastructure exists yet in
     /// this codebase. Present only once the gate passes, same as Phone/Email.</summary>
     public string? CvDownloadUrl { get; set; }
+
+    /// <summary>2026-12-09: how well the applicant fits this ad (JobMatchCalculator) — the list is
+    /// sorted by it. Null only if the profile is gone.</summary>
+    public int? MatchPercent { get; set; }
+    public int? MatchedConditions { get; set; }
+    public int? TotalConditions { get; set; }
+
+    /// <summary>Whether the ad's payment is confirmed — before that the company can't record a
+    /// contact result (2026-12-09).</summary>
+    public bool IsAdPaid { get; set; }
 }
 
 public class UpdateApplicationOutcomeDto
@@ -109,4 +119,14 @@ public class ApplicantProfileDto
     public string? Phone { get; set; }
     public string? Email { get; set; }
     public string? CvDownloadUrl { get; set; }
+
+    /// <summary>2026-12-09: how well the applicant fits this ad (JobMatchCalculator) — the list is
+    /// sorted by it. Null only if the profile is gone.</summary>
+    public int? MatchPercent { get; set; }
+    public int? MatchedConditions { get; set; }
+    public int? TotalConditions { get; set; }
+
+    /// <summary>Whether the ad's payment is confirmed — before that the company can't record a
+    /// contact result (2026-12-09).</summary>
+    public bool IsAdPaid { get; set; }
 }

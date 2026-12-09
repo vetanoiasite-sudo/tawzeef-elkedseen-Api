@@ -45,7 +45,9 @@ public class JobAdvertisementExpiryService(
             var dueAds = await uow.Repository<JobAdvertisement>().ListAsync(
                 // Paused ads too (2026-12-03, WORKFLOWS §5: pause doesn't stop the clock) — a paused ad
                 // past its end used to stay "Paused" forever: no renew, no close, no reminder.
-                a => (a.Status == JobAdvertisementStatus.Published || a.Status == JobAdvertisementStatus.Paused)
+                // And ads stopped for non-payment (2026-12-09) — the package's days keep counting.
+                a => (a.Status == JobAdvertisementStatus.Published || a.Status == JobAdvertisementStatus.Paused
+                        || (a.Status == JobAdvertisementStatus.ApprovedAwaitingPayment && a.StoppedForNonPaymentAt != null))
                     && a.ExpiresAt != null && a.ExpiresAt <= now, ct: ct);
 
             if (dueAds.Count == 0) return;

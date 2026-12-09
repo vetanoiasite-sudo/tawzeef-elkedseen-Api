@@ -108,6 +108,18 @@ public class JobAdvertisement : IEntity
     /// expires" nudge — never repeated, unlike PendingApplicantsLastNotifiedAt above.</summary>
     public DateTime? ExpiryReminderSentAt { get; set; }
 
+    /// <summary>Confirmed 2026-12-09 (product owner): an approved ad goes live right away, but if
+    /// the office hasn't recorded its payment by this time (3 days after the first approval) it is
+    /// stopped automatically (Status → ApprovedAwaitingPayment, off the public list) until the
+    /// payment is recorded. Null once irrelevant (paid ads, ads from before approval).</summary>
+    public DateTime? PaymentDueAt { get; set; }
+
+    /// <summary>The one "pay before it stops" warning, sent about a day before PaymentDueAt.</summary>
+    public DateTime? PaymentDueReminderSentAt { get; set; }
+
+    /// <summary>When the ad was stopped for non-payment; cleared when the payment brings it back.</summary>
+    public DateTime? StoppedForNonPaymentAt { get; set; }
+
     /// <summary>Set only on a renewal's new row — WORKFLOWS_AND_STATE_MACHINES.md §5 confirmed
     /// item 17: renewal always creates a new advertisement, never an extension of the old one.</summary>
     public Guid? RenewedFromAdvertisementId { get; set; }

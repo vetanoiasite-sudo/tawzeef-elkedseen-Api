@@ -1,5 +1,7 @@
 using Tawzeef.Application.Common;
+using Tawzeef.Application.Features.JobAdvertisements;
 using Tawzeef.Application.Features.JobSeekers;
+using Tawzeef.Application.Features.Matching;
 using Tawzeef.Application.Features.Notifications;
 using Tawzeef.Domain.Common;
 using Tawzeef.Domain.Contracts;
@@ -46,38 +48,52 @@ public class ApplicantReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
         var isPaid = await uow.Repository<AdvertisementPayment>().AnyAsync(
             p => p.JobAdvertisementId == ad.Id && p.PaymentStatus == PaymentStatus.Paid, ct);
 
-        return await BuildPageAsync(adId, query, includeGatedFields: isPaid, ct);
+        return await BuildPageAsync(ad, query, includeGatedFields: isPaid, isAdPaid: isPaid, ct);
     }
 
     public async Task<ServiceResult<PagedResult<ApplicantListItemDto>>> ListForOfficeAsync(
         Guid officeId, Guid adId, JobApplicationQueryDto query, CancellationToken ct = default)
     {
-        var adExists = await uow.Repository<JobAdvertisement>().AnyAsync(a => a.Id == adId && a.OfficeId == officeId, ct);
-        if (!adExists) return ServiceResult<PagedResult<ApplicantListItemDto>>.NotFound("الإعلان ده مش موجود.");
+        var ad = await uow.Repository<JobAdvertisement>().FindAsync(a => a.Id == adId && a.OfficeId == officeId, ct: ct);
+        if (ad is null) return ServiceResult<PagedResult<ApplicantListItemDto>>.NotFound("الإعلان ده مش موجود.");
+
+        var isPaid = await uow.Repository<AdvertisementPayment>().AnyAsync(
+            p => p.JobAdvertisementId == ad.Id && p.PaymentStatus == PaymentStatus.Paid, ct);
 
         // RBAC_PERMISSIONS.md §3 footnote on jobapplications.view: never payment-gated for office staff.
-        return await BuildPageAsync(adId, query, includeGatedFields: true, ct);
+        return await BuildPageAsync(ad, query, includeGatedFields: true, isAdPaid: isPaid, ct);
     }
 
+    /// <summary>Confirmed 2026-12-09 (product owner): applicants are listed best match first, each
+    /// with its match percentage (JobMatchCalculator — the same rules that rank jobs for the seeker),
+    /// for the company and the office alike; withdrawn applications go last. The whole ad's list is
+    /// ranked, then paged, so page 2 continues page 1's order.</summary>
     private async Task<ServiceResult<PagedResult<ApplicantListItemDto>>> BuildPageAsync(
-        Guid adId, JobApplicationQueryDto query, bool includeGatedFields, CancellationToken ct)
+        JobAdvertisement ad, JobApplicationQueryDto query, bool includeGatedFields, bool isAdPaid, CancellationToken ct)
     {
         var pageIndex = Math.Max(query.PageIndex, 0);
         var pageSize = query.PageSize is > 0 and <= 100 ? query.PageSize : 20;
 
-        var page = await uow.Repository<JobApplication>().PageAsync(
-            pageIndex, pageSize, a => a.JobAdvertisementId == adId,
-            orderBy: a => a.AppliedAt, descending: true, ct: ct);
+        var applications = await uow.Repository<JobApplication>().ListAsync(a => a.JobAdvertisementId == ad.Id, ct: ct);
+        var matches = await ApplicantMatches.CalculateAsync(uow, ad, applications.Select(a => a.JobSeekerId), ct);
 
-        var jobSeekerIds = page.Items.Select(a => a.JobSeekerId).Distinct().ToList();
+        var ranked = applications
+            .OrderBy(a => a.WithdrawnAt is null ? 0 : 1)
+            .ThenByDescending(a => matches.GetValueOrDefault(a.JobSeekerId)?.Percent ?? -1)
+            .ThenByDescending(a => a.AppliedAt)
+            .ToList();
+        var pageItems = ranked.Skip(pageIndex * pageSize).Take(pageSize).ToList();
+
+        var jobSeekerIds = pageItems.Select(a => a.JobSeekerId).Distinct().ToList();
         var profiles = jobSeekerIds.Count == 0 ? [] : await uow.Repository<JobSeekerProfile>().ListAsync(p => jobSeekerIds.Contains(p.Id), ct: ct);
         var profilesById = profiles.ToDictionary(p => p.Id);
 
         return ServiceResult<PagedResult<ApplicantListItemDto>>.Success(new PagedResult<ApplicantListItemDto>
         {
-            Items = page.Items.Select(a =>
+            Items = pageItems.Select(a =>
             {
                 var profile = profilesById.GetValueOrDefault(a.JobSeekerId);
+                var match = matches.GetValueOrDefault(a.JobSeekerId);
                 var item = new ApplicantListItemDto
                 {
                     ApplicationId = a.Id,
@@ -85,6 +101,10 @@ public class ApplicantReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
                     AppliedAt = a.AppliedAt,
                     EmployerFacingStatus = a.EmployerFacingStatus.ToString(),
                     WithdrawnAt = a.WithdrawnAt,
+                    MatchPercent = match?.Percent,
+                    MatchedConditions = match?.Matched,
+                    TotalConditions = match?.Total,
+                    IsAdPaid = isAdPaid,
                 };
                 if (includeGatedFields && profile is not null)
                 {
@@ -94,16 +114,21 @@ public class ApplicantReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
                 }
                 return item;
             }).ToList(),
-            PageIndex = page.PageIndex,
-            PageSize = page.PageSize,
-            TotalCount = page.TotalCount,
+            PageIndex = pageIndex,
+            PageSize = pageSize,
+            TotalCount = ranked.Count,
         });
     }
 
     public async Task<ServiceResult> UpdateOutcomeAsync(Guid userId, Guid applicationId, UpdateApplicationOutcomeDto dto, CancellationToken ct = default)
     {
-        var (application, _, error) = await LoadOwnedByEmployerAsync(userId, applicationId, ct);
+        var (application, ad, error) = await LoadOwnedByEmployerAsync(userId, applicationId, ct);
         if (error is not null) return ServiceResult.NotFound(error);
+        // Confirmed 2026-12-09 (product owner): before the ad is paid the company can't contact the
+        // applicant (no phone/email/CV), so it can't record a contact result either.
+        var isPaid = await uow.Repository<AdvertisementPayment>().AnyAsync(
+            p => p.JobAdvertisementId == ad!.Id && p.PaymentStatus == PaymentStatus.Paid, ct);
+        if (!isPaid) return ServiceResult.Forbidden("نتيجة التواصل بتتسجّل بعد ما المكتب يأكّد سداد الإعلان ده.");
         // A withdrawn application is closed — changing its outcome emailed the seeker about a job
         // they had already withdrawn from (2026-12-03).
         if (application!.WithdrawnAt is not null) return ServiceResult.Conflict("الباحث سحب طلب التقديم ده.");
@@ -143,7 +168,6 @@ public class ApplicantReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
             }, ct);
 
             var jobSeeker = await uow.Repository<JobSeekerProfile>().FindAsync(p => p.Id == application.JobSeekerId, ct: ct);
-            var ad = await uow.Repository<JobAdvertisement>().FindAsync(a => a.Id == application.JobAdvertisementId, ct: ct);
             if (jobSeeker is not null)
             {
                 await notificationService.CreateAsync(
@@ -217,9 +241,14 @@ public class ApplicantReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
 
         var isPaid = await uow.Repository<AdvertisementPayment>().AnyAsync(
             p => p.JobAdvertisementId == ad!.Id && p.PaymentStatus == PaymentStatus.Paid, ct);
+        var match = (await ApplicantMatches.CalculateAsync(uow, ad!, [profile.Id], ct)).GetValueOrDefault(profile.Id);
 
         var dto = new ApplicantProfileDto
         {
+            MatchPercent = match?.Percent,
+            MatchedConditions = match?.Matched,
+            TotalConditions = match?.Total,
+            IsAdPaid = isPaid,
             ApplicationId = application!.Id,
             JobSeekerName = profile.FullName,
             JobTitle = profile.JobTitle,
