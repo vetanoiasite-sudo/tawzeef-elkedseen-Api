@@ -410,6 +410,10 @@ public class AuthService(
             UserId = user.Id,
             FullName = user.FullName,
             EmployerId = employer.Id,
+            // 2026-12-09: was missing, so a company that just signed up was treated as company
+            // staff on the frontend (no "ملف الشركة" link, /company-profile blocked) until it
+            // signed out and in again. Whoever registers the company is its owner.
+            IsEmployerOwner = true,
             Role = "Employer",
             AccessToken = accessToken,
             ExpiresAt = expiresAt,
