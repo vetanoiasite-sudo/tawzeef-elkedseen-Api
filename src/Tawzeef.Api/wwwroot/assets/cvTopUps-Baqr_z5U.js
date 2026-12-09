@@ -1,0 +1,1 @@
+import{t as e}from"./formatNumber-B9AjeH-2.js";var t=(t,n)=>`${e(t)} ${n===`EGP`?`جنيه`:n}`,n=t=>t==null?`من غير حد`:`${e(t)} CV`;function r(t){return t.kind===`PackageUpgrade`?`ترقية إلى ${t.toPackageName??`باقة أعلى`}${t.extraDays>0?` (+${t.extraDays} يوم)`:``}`:`${e(t.extraCvCount??0)} CV زيادة`}export{n,t as r,r as t};
