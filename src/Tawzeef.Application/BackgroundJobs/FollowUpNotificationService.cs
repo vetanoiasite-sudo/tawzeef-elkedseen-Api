@@ -174,6 +174,9 @@ public class FollowUpNotificationService(
         var employerIds = ads.Select(a => a.EmployerId).Distinct().ToList();
         var employers = employerIds.Count == 0 ? [] : await uow.Repository<Employer>().ListAsync(e => employerIds.Contains(e.Id), ct: ct);
         var employersById = employers.ToDictionary(e => e.Id);
+        var seekerIds = applications.Select(a => a.JobSeekerId).Distinct().ToList();
+        var seekerNames = seekerIds.Count == 0 ? [] : (await uow.Repository<JobSeekerProfile>().ListAsync(p => seekerIds.Contains(p.Id), ct: ct)).ToDictionary(p => p.Id, p => p.FullName);
+        string applicantName(JobApplication? a) => a is null ? "المرشح" : seekerNames.GetValueOrDefault(a.JobSeekerId, "المرشح");
 
         foreach (var report in due)
         {
@@ -184,8 +187,8 @@ public class FollowUpNotificationService(
 
             await notificationService.CreateAsync(
                 report.OfficeId, employer.UserId, "HiringFollowUp.EmployerCheckIn",
-                $"عدى شهر على توظيفك للمرشح من إعلان \"{ad?.Title}\" — لسه شغال عندك؟ راضي عن أدائه؟",
-                nameof(HiringFollowUpReport), report.Id, ct);
+                $"عدى شهر على تعيين {applicantName(application)} من إعلان \"{ad?.Title}\" — لسه شغال عندك؟ راضي عن أدائه؟ رد من صفحة المتقدم.",
+                nameof(JobApplication), report.JobApplicationId!.Value, ct);
 
             report.EmployerLastNotifiedAt = now;
             uow.Repository<HiringFollowUpReport>().Update(report);
@@ -202,15 +205,19 @@ public class FollowUpNotificationService(
         var now = DateTime.UtcNow;
         var dueBy = now.AddDays(1);
         var due = await uow.Repository<Interview>().ListAsync(
-            i => i.Status == InterviewStatus.Scheduled && i.ScheduledAt != null
+            i => i.Status == InterviewStatus.Scheduled && i.IsActive && i.ScheduledAt != null
                 && i.ScheduledAt > now && i.ScheduledAt <= dueBy && i.ReminderSentAt == null, ct: ct);
         if (due.Count == 0) return;
 
         var context = await ResolveInterviewContextAsync(uow, due, ct);
+        var reminderApplicationIds = due.Select(i => i.JobApplicationId).Distinct().ToList();
+        var withdrawnIds = (await uow.Repository<JobApplication>().ListAsync(a => reminderApplicationIds.Contains(a.Id) && a.WithdrawnAt != null, ct: ct))
+            .Select(a => a.Id).ToHashSet();
 
         foreach (var interview in due)
         {
             if (!context.TryGetValue(interview.Id, out var c)) continue;
+            if (withdrawnIds.Contains(interview.JobApplicationId)) continue; // seeker withdrew (2026-12-09)
 
             // Confirmed 2026-12-02 (real complaint): this used to omit the location/meeting
             // details entirely and print the raw sortable date format.
@@ -245,7 +252,9 @@ public class FollowUpNotificationService(
         var cutoff = now.AddDays(-1);
         var due = await uow.Repository<Interview>().ListAsync(
             // Never ask "how did it go?" about a cancelled interview (2026-12-03).
-            i => i.ScheduledAt != null && i.ScheduledAt <= cutoff && i.Status != InterviewStatus.Cancelled
+            // Only while the company hasn't recorded the result yet (2026-12-09: the company records
+            // it in the flow — asking the seeker "اتقبلت ولا لأ؟" after that contradicted it).
+            i => i.ScheduledAt != null && i.ScheduledAt <= cutoff && i.Status == InterviewStatus.Scheduled && i.IsActive
                 && i.JobSeekerFeedbackOutcome == InterviewSeekerFeedback.Pending
                 && (i.JobSeekerFeedbackLastNotifiedAt == null || i.JobSeekerFeedbackLastNotifiedAt <= now.Subtract(ReminderInterval)), ct: ct);
         if (due.Count == 0) return;

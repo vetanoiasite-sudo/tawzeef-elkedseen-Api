@@ -15,26 +15,6 @@ namespace Tawzeef.Application.Features.JobApplications;
 
 public class ApplicantReviewService(IUnitOfWork uow, IFileStorage fileStorage, INotificationService notificationService) : IApplicantReviewService
 {
-    /// <summary>WORKFLOWS_AND_STATE_MACHINES.md §7's mapping table. NoResponseAfterContact maps
-    /// to the same seeker-facing bucket as a refusal — BUSINESS_REQUIREMENTS.md §24.E.37 leaves
-    /// that case undefined, and showing a false "still pending" state is worse than this default.</summary>
-    private static JobSeekerApplicationStatus MapToSeekerFacing(EmployerApplicationOutcome outcome) => outcome switch
-    {
-        EmployerApplicationOutcome.NotYetContacted => JobSeekerApplicationStatus.NotContacted,
-        EmployerApplicationOutcome.ContactedInterviewScheduled => JobSeekerApplicationStatus.ContactedInterviewScheduled,
-        EmployerApplicationOutcome.ContactedRefused => JobSeekerApplicationStatus.ContactedNotSuitable,
-        EmployerApplicationOutcome.NoResponseAfterContact => JobSeekerApplicationStatus.ContactedNotSuitable,
-        _ => JobSeekerApplicationStatus.NotContacted,
-    };
-
-    private static string SeekerStatusLabel(JobSeekerApplicationStatus status) => status switch
-    {
-        JobSeekerApplicationStatus.NotContacted => "لم يتم التواصل بعد",
-        JobSeekerApplicationStatus.ContactedNotSuitable => "تم التواصل — غير مناسب",
-        JobSeekerApplicationStatus.ContactedInterviewScheduled => "تم التواصل — مقابلة مجدولة",
-        _ => status.ToString(),
-    };
-
     public async Task<ServiceResult<PagedResult<ApplicantListItemDto>>> ListForEmployerAsync(
         Guid userId, Guid adId, JobApplicationQueryDto query, CancellationToken ct = default)
     {
@@ -133,46 +113,24 @@ public class ApplicantReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
         // they had already withdrawn from (2026-12-03).
         if (application!.WithdrawnAt is not null) return ServiceResult.Conflict("الباحث سحب طلب التقديم ده.");
 
-        var oldEmployerStatus = (byte)application!.EmployerFacingStatus;
-        var oldSeekerStatus = (byte)application.JobSeekerFacingStatus;
-        var newSeekerStatus = MapToSeekerFacing(dto.Outcome);
+        // 2026-12-09: hired / after-interview results are recorded only through the step-by-step
+        // flow (ApplicationFlowService), which also handles the interview and the hire itself.
+        if (dto.Outcome is not (EmployerApplicationOutcome.NotYetContacted or EmployerApplicationOutcome.ContactedInterviewScheduled
+            or EmployerApplicationOutcome.ContactedRefused or EmployerApplicationOutcome.NoResponseAfterContact))
+            return ServiceResult.Invalid("النتيجة دي بتتسجّل من صفحة المتقدم خطوة بخطوة.");
+        if (application.EmployerFacingStatus == EmployerApplicationOutcome.Hired)
+            return ServiceResult.Conflict("المتقدم ده اتعيّن بالفعل.");
 
-        application.EmployerFacingStatus = dto.Outcome;
-        application.JobSeekerFacingStatus = newSeekerStatus;
-        application.LastStatusChangedAt = DateTime.UtcNow;
-        uow.Repository<JobApplication>().Update(application);
-
-        await uow.Repository<ApplicationStatusHistory>().AddAsync(new ApplicationStatusHistory
+        var seekerChanged = await ApplicationStages.SetAsync(
+            uow, application, dto.Outcome, userId, ApplicationActorRole.Employer, dto.Notes?.Trim(), ct);
+        if (seekerChanged)
         {
-            Id = Guid.NewGuid(),
-            JobApplicationId = application.Id,
-            StatusDomain = ApplicationStatusDomain.EmployerFacing,
-            OldStatus = oldEmployerStatus,
-            NewStatus = (byte)dto.Outcome,
-            ChangedBy = userId,
-            ActorRole = ApplicationActorRole.Employer,
-            Notes = dto.Notes?.Trim(),
-        }, ct);
-
-        if (oldSeekerStatus != (byte)newSeekerStatus)
-        {
-            await uow.Repository<ApplicationStatusHistory>().AddAsync(new ApplicationStatusHistory
-            {
-                Id = Guid.NewGuid(),
-                JobApplicationId = application.Id,
-                StatusDomain = ApplicationStatusDomain.JobSeekerFacing,
-                OldStatus = oldSeekerStatus,
-                NewStatus = (byte)newSeekerStatus,
-                ChangedBy = userId,
-                ActorRole = ApplicationActorRole.Employer,
-            }, ct);
-
             var jobSeeker = await uow.Repository<JobSeekerProfile>().FindAsync(p => p.Id == application.JobSeekerId, ct: ct);
             if (jobSeeker is not null)
             {
                 await notificationService.CreateAsync(
                     application.OfficeId, jobSeeker.UserId, "JobApplication.StatusChanged",
-                    $"تحديث على طلبك لوظيفة \"{ad?.Title}\": {SeekerStatusLabel(newSeekerStatus)}.",
+                    $"تحديث على طلبك لوظيفة \"{ad?.Title}\": {ApplicationStages.SeekerLabel(application.JobSeekerFacingStatus)}.",
                     nameof(JobApplication), application.Id, ct);
             }
         }

@@ -142,9 +142,21 @@ public class JobApplicationService(IUnitOfWork uow, INotificationService notific
         var application = await uow.Repository<JobApplication>().FindAsync(a => a.Id == id && a.JobSeekerId == profile.Id, ct: ct);
         if (application is null) return ServiceResult.NotFound("طلب التقديم ده مش موجود.");
         if (application.WithdrawnAt is not null) return ServiceResult.Conflict("طلب التقديم ده اتسحب بالفعل.");
+        // 2026-12-09: a hire is final — leaving the job goes through the employment follow-up.
+        if (application.EmployerFacingStatus == EmployerApplicationOutcome.Hired)
+            return ServiceResult.Conflict("إنت اتعيّنت في الوظيفة دي — مينفعش تسحب التقديم.");
 
         application.WithdrawnAt = DateTime.UtcNow;
         uow.Repository<JobApplication>().Update(application);
+
+        // 2026-12-09: a booked interview is cancelled with it (the day-before reminder kept going).
+        var interview = await uow.Repository<Tawzeef.Domain.Entities.Interviews.Interview>().FindAsync(
+            i => i.JobApplicationId == application.Id && i.IsActive && i.Status == InterviewStatus.Scheduled, ct: ct);
+        if (interview is not null)
+        {
+            interview.Status = InterviewStatus.Cancelled;
+            uow.Repository<Tawzeef.Domain.Entities.Interviews.Interview>().Update(interview);
+        }
         await uow.SaveChangesAsync(ct);
 
         return ServiceResult.Success();

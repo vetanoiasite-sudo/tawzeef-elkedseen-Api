@@ -1,4 +1,5 @@
 using Tawzeef.Application.Common;
+using Tawzeef.Application.Features.JobApplications;
 using Tawzeef.Application.Features.JobSeekers;
 using Tawzeef.Domain.Common;
 using Tawzeef.Domain.Contracts;
@@ -13,7 +14,7 @@ namespace Tawzeef.Application.Features.Interviews;
 
 public class HiringFollowUpService(IUnitOfWork uow) : IHiringFollowUpService
 {
-    private static HiringFollowUpDto ToDto(HiringFollowUpReport r) => new()
+    internal static HiringFollowUpDto ToDto(HiringFollowUpReport r) => new()
     {
         Id = r.Id,
         JobApplicationId = r.JobApplicationId,
@@ -26,6 +27,8 @@ public class HiringFollowUpService(IUnitOfWork uow) : IHiringFollowUpService
         JobSeekerSatisfied = r.JobSeekerSatisfied,
         Notes = r.Notes,
         CompletedAt = r.CompletedAt,
+        EmployerNotes = r.EmployerNotes,
+        EmployerRespondedAt = r.EmployerRespondedAt,
     };
 
     private static FollowUpReportStatus EffectiveStatus(HiringFollowUpReport r) =>
@@ -48,6 +51,8 @@ public class HiringFollowUpService(IUnitOfWork uow) : IHiringFollowUpService
         // follow-up report's creation — JobApplication.HiredAt is stamped here.
         application.HiredAt = hiredAt;
         uow.Repository<JobApplication>().Update(application);
+        // 2026-12-09: the application's step shows the hire too (company list, seeker page).
+        await ApplicationStages.SetAsync(uow, application, EmployerApplicationOutcome.Hired, reviewerId, ApplicationActorRole.Office, "سجّله المكتب كموظَّف", ct);
 
         // Confirmed 2026-12-03: an office-recorded hire now marks the seeker employed too (it used
         // to only stamp the JobApplication — see EmploymentStatus's doc comment).

@@ -15,6 +15,10 @@ public static class ArabicDateFormatter
 
     public static string FormatDateTime(DateTime value) =>
         EgyptTime.FromUtc(value).ToString("d MMMM yyyy، h:mm tt", ArEg);
+
+    /// <summary>A day only ("10 ديسمبر 2026") — e.g. a hire's start date (2026-12-09).</summary>
+    public static string FormatDate(DateTime value) =>
+        (value.Kind == DateTimeKind.Utc && value.TimeOfDay != TimeSpan.Zero ? EgyptTime.FromUtc(value) : value).ToString("d MMMM yyyy", ArEg);
 }
 
 /// <summary>Egypt's wall-clock time (Africa/Cairo, DST-aware) for anything a person reads or any

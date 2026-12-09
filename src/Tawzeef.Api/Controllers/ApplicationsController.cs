@@ -16,9 +16,45 @@ public class ApplicationsController(
     IInterviewService interviewService,
     IHiringFollowUpService hiringFollowUpService,
     IApplicantEvaluationService evaluationService,
+    IApplicationFlowService flow,
     IEmployerStaffService staff,
     ICurrentUser currentUser) : ApiControllerBase
 {
+    // ── 2026-12-09: one step-by-step flow per applicant (ApplicationFlowService). ────────────
+
+    /// <summary>Where the application stands + interview, report and follow-up — company, office
+    /// (own office) or the job seeker (own application, no report).</summary>
+    [HttpGet("{id:guid}/flow")]
+    [RequiresPermission("interviews.view")]
+    public async Task<IActionResult> GetFlow(Guid id, CancellationToken ct)
+        => Respond(await flow.GetAsync(RequireUserId(), currentUser.OfficeId, id, ct));
+
+    [HttpPost("{id:guid}/flow/interview")]
+    [RequiresPermission("interviews.schedule")]
+    public async Task<IActionResult> SetFlowInterview(Guid id, [FromBody] SetInterviewDto dto, CancellationToken ct)
+        => await Logged(await flow.SetInterviewAsync(RequireUserId(), id, dto, ct), id, "حدد/غيّر ميعاد المقابلة", ct);
+
+    [HttpPost("{id:guid}/flow/interview/cancel")]
+    [RequiresPermission("interviews.edit")]
+    public async Task<IActionResult> CancelFlowInterview(Guid id, CancellationToken ct)
+        => await Logged(await flow.CancelInterviewAsync(RequireUserId(), id, ct), id, "لغى المقابلة", ct);
+
+    [HttpPost("{id:guid}/flow/reject")]
+    [RequiresPermission("jobapplications.updateoutcome")]
+    public async Task<IActionResult> RejectFlow(Guid id, [FromBody] RejectApplicantDto dto, CancellationToken ct)
+        => await Logged(await flow.RejectAsync(RequireUserId(), id, dto, ct), id, "رفض المتقدم", ct);
+
+    [HttpPost("{id:guid}/flow/result")]
+    [RequiresPermission("jobapplications.updateoutcome")]
+    public async Task<IActionResult> RecordFlowResult(Guid id, [FromBody] InterviewResultDto dto, CancellationToken ct)
+        => await Logged(await flow.RecordInterviewResultAsync(RequireUserId(), id, dto, ct), id,
+            !dto.Attended ? "سجّل إن المتقدم محضرش المقابلة" : dto.Accepted == true ? "قبل المتقدم وعيّنه" : "رفض المتقدم بعد المقابلة", ct);
+
+    [HttpPost("{id:guid}/flow/reopen")]
+    [RequiresPermission("jobapplications.updateoutcome")]
+    public async Task<IActionResult> ReopenFlow(Guid id, CancellationToken ct)
+        => await Logged(await flow.ReopenAsync(RequireUserId(), id, ct), id, "رجّع المتقدم لجديد", ct);
+
     [HttpPost("{id:guid}/interview")]
     [RequiresPermission("interviews.schedule")]
     public async Task<IActionResult> ScheduleInterview(Guid id, [FromBody] CreateInterviewDto dto, CancellationToken ct)

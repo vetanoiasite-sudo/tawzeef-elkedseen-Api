@@ -37,6 +37,11 @@ public class HiringFollowUpDto
     public bool? JobSeekerSatisfied { get; set; }
     public string? Notes { get; set; }
     public DateTime? CompletedAt { get; set; }
+
+    /// <summary>The company's own answer to the monthly check (2026-12-09: answered on the
+    /// applicant's page).</summary>
+    public string? EmployerNotes { get; set; }
+    public DateTime? EmployerRespondedAt { get; set; }
 }
 
 public class HiringFollowUpListItemDto
