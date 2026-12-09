@@ -1,0 +1,1 @@
+function e(e,t=2){return e.toLocaleString(`ar-EG-u-nu-latn`,{maximumFractionDigits:t})}export{e as t};
