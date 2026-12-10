@@ -16,4 +16,8 @@ public interface IAccountsService
 
     Task<ServiceResult<AccountsReceiptFileDto>> GetReceiptAsync(
         Guid officeId, Guid paymentId, AdvertisementKind kind, CancellationToken ct = default);
+
+    /// <summary>Every money movement of the office between two UTC instants (end exclusive) —
+    /// the ledger behind SearchAsync, also used by the Excel report (2026-12-10).</summary>
+    Task<List<AccountsPaymentListItemDto>> LoadLedgerAsync(Guid officeId, DateTime start, DateTime end, CancellationToken ct);
 }

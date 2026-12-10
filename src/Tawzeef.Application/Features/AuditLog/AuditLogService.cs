@@ -11,7 +11,7 @@ using Tawzeef.Domain.Identity;
 namespace Tawzeef.Application.Features.AuditLog;
 
 /// <summary>Read-only viewer over OfficeDecision — the only audit trail this codebase writes
-/// today (suspend/reinstate/stop-cooperation/resume-cooperation; EmployerReviewService.cs and
+/// today (suspend/reinstate/stop-cooperation/resume-cooperation, and since 2026-12-10 every Excel download; EmployerReviewService.cs and
 /// JobSeekerReviewService.cs's 4 write sites). auditlogs.view, pre-catalogued but unused until
 /// now.</summary>
 public class AuditLogService(IUnitOfWork uow, UserManager<ApplicationUser> userManager) : IAuditLogService
@@ -77,9 +77,13 @@ public class AuditLogService(IUnitOfWork uow, UserManager<ApplicationUser> userM
             OfficeName = officeNamesById.GetValueOrDefault(d.OfficeId),
             TargetType = d.TargetType.ToString(),
             TargetId = d.TargetId,
-            TargetName = d.TargetType == OfficeDecisionTargetType.JobSeeker
-                ? jobSeekerNamesById.GetValueOrDefault(d.TargetId)
-                : employerNamesById.GetValueOrDefault(d.TargetId),
+            TargetName = d.TargetType switch
+            {
+                OfficeDecisionTargetType.JobSeeker => jobSeekerNamesById.GetValueOrDefault(d.TargetId),
+                OfficeDecisionTargetType.Employer => employerNamesById.GetValueOrDefault(d.TargetId),
+                // 2026-12-10: an Excel download — the file it was is in Reason.
+                _ => "ملف Excel",
+            },
             DecisionType = d.DecisionType.ToString(),
             Reason = d.Reason,
             DecidedBy = d.DecidedBy,

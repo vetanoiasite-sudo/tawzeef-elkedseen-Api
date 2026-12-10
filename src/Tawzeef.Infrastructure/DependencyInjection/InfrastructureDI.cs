@@ -54,6 +54,7 @@ public static class InfrastructureDI
         services.AddScoped<IPermissionChecker, PermissionChecker>();
         services.AddSingleton<IFileStorage, LocalFileStorage>();
         services.AddSingleton<ICvParser, CvParser>();
+        services.AddSingleton<IExcelBuilder, Excel.ClosedXmlExcelBuilder>();
         services.AddScoped<IJwtTokenGenerator, JwtTokenGenerator>();
         services.AddScoped<IOtpSender, DevLogOtpSender>();
 

@@ -65,6 +65,7 @@ public static class ApplicationDI
         services.AddScoped<ICityService, CityService>();
         services.AddScoped<IJobTitleService, JobTitleService>();
         services.AddScoped<IAccountsService, AccountsService>();
+        services.AddScoped<Features.Exports.IOfficeExportService, Features.Exports.OfficeExportService>();
         services.AddScoped<IAdvertiserProfileService, AdvertiserProfileService>();
         services.AddScoped<ICommercialAdPackageService, CommercialAdPackageService>();
         services.AddScoped<ICommercialAdService, CommercialAdService>();

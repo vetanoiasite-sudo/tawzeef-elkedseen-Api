@@ -83,7 +83,7 @@ public class AccountsService(IUnitOfWork uow, IFileStorage fileStorage) : IAccou
         });
     }
 
-    private async Task<List<AccountsPaymentListItemDto>> LoadLedgerAsync(Guid officeId, DateTime start, DateTime end, CancellationToken ct)
+    public async Task<List<AccountsPaymentListItemDto>> LoadLedgerAsync(Guid officeId, DateTime start, DateTime end, CancellationToken ct)
     {
         var jobPayments = await uow.Repository<AdvertisementPayment>().ListAsync(
             p => p.OfficeId == officeId && p.PaymentStatus == PaymentStatus.Paid && p.PaidAt >= start && p.PaidAt < end, ct: ct);

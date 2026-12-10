@@ -23,9 +23,9 @@ public static class OfficeRoleTemplates
     public static readonly IReadOnlyList<OfficeRoleTemplate> All =
     [
         new(Father, "أبونا",
-            "مطّلع على كل حاجة في المكتب: طالبي العمل والشركات ومستنداتهم، الإعلانات الوظيفية والتجارية، المتقدمين والمقابلات، المتابعات، الشكاوى والمقترحات، الحسابات المالية، الباقات، سجل العمليات، والموظفين وصلاحياتهم — من غير أي إضافة أو تعديل.",
+            "مطّلع على كل حاجة في المكتب: طالبي العمل والشركات ومستنداتهم، الإعلانات الوظيفية والتجارية، المتقدمين والمقابلات، المتابعات، الشكاوى والمقترحات، الحسابات المالية، الباقات، سجل العمليات والتقارير، والموظفين وصلاحياتهم — من غير أي إضافة أو تعديل.",
             [
-                "offices.view", "officeusers.view", "auditlogs.view",
+                "offices.view", "officeusers.view", "auditlogs.view", "reports.view",
                 "jobseekers.view", "jobseekers.viewdocuments", "hiringfollowupreports.view",
                 "employers.view", "employers.viewdocuments",
                 "jobadvertisements.review", "jobapplications.view", "interviews.view", "jobadvertisementpackages.view",
