@@ -202,7 +202,7 @@ public class OfficeExportService(
 
         var rows = items.Select(e => new object?[]
         {
-            Egypt(e.PaidAt), ExcelLabels.OfLedgerKind(e.Kind), e.AdKind == "Commercial" ? "تجاري" : "وظيفة",
+            Egypt(e.PaidAt), ExcelLabels.OfLedgerKind(e.Kind), e.AdKind switch { "Commercial" => "تجاري", "Course" => "كورس", _ => "وظيفة" },
             e.AdTitle, e.EmployerDisplayName,
             e.Kind == AccountsEntryKinds.CvTopUp
                 ? (e.ExtraCvCount is { } n ? $"{n} CV زيادة" : $"ترقية لـ {e.PackageName}")
@@ -213,7 +213,7 @@ public class OfficeExportService(
             e.RecordedByName,
         }).ToList();
 
-        string[] headers = ["التاريخ", "النوع", "الإعلان", "عنوان الإعلان", "الشركة / المعلن", "الباقة / التفاصيل", "المبلغ", "العملة", "نسبة الاسترداد", "ملاحظة السعر", "سجّلها"];
+        string[] headers = ["التاريخ", "النوع", "النوع (وظيفة / تجاري / كورس)", "الإعلان / الكورس", "الشركة / المعلن / اللي دفع", "الباقة / التفاصيل", "المبلغ", "العملة", "نسبة الاسترداد", "ملاحظة السعر", "سجّلها"];
 
         var s = summary.Data!;
         var period = s.Day is { } day ? $"{day}/{s.Month}/{s.Year}" : $"{s.Month}/{s.Year}";
@@ -295,10 +295,11 @@ public class OfficeExportService(
                 g.Where(e => e.Kind == AccountsEntryKinds.JobAdPayment).Sum(e => e.Amount),
                 g.Where(e => e.Kind == AccountsEntryKinds.CommercialAdPayment).Sum(e => e.Amount),
                 g.Where(e => e.Kind == AccountsEntryKinds.CvTopUp).Sum(e => e.Amount),
+                g.Where(e => e.Kind == AccountsEntryKinds.CoursePayment).Sum(e => e.Amount),
                 Math.Abs(g.Where(e => e.Kind == AccountsEntryKinds.Refund).Sum(e => e.Amount)),
                 g.Sum(e => e.Amount),
             }).ToList();
-        var revenue = new ExcelSheet("الإيرادات بالشهر", ["الشهر", "إعلانات وظايف", "إعلانات تجارية", "CVs زيادة / ترقية", "استردادات", "الصافي"], byMonth);
+        var revenue = new ExcelSheet("الإيرادات بالشهر", ["الشهر", "إعلانات وظايف", "إعلانات تجارية", "CVs زيادة / ترقية", "كورسات", "استردادات", "الصافي"], byMonth);
 
         // التوظيف بالإعلان — ads that got applications or were published in the period.
         var adsById = ads.ToDictionary(a => a.Id);

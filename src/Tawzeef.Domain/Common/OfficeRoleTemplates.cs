@@ -7,8 +7,8 @@ public sealed record OfficeRoleTemplate(string Code, string Name, string Duties,
 /// (StaffPermissionGrant); their effective permissions are the union (EffectivePermissions). This
 /// is the single place a template's permissions are defined — never copy a list elsewhere.
 /// مدير الخدمة is not a template: it's OfficeRole.OfficeAdmin, which holds everything.
-/// El-Kedseen 2026-12-10: مسئول الكورسات added with the office courses (no payment inside the
-/// platform, so no محاسب كورسات).</summary>
+/// El-Kedseen 2026-12-10: مسئول الكورسات and محاسب الكورسات added with the office courses (the
+/// accountant records course money received outside the platform).</summary>
 public static class OfficeRoleTemplates
 {
     public const string Father = "Father";
@@ -21,13 +21,14 @@ public static class OfficeRoleTemplates
     public const string DataEntry = "DataEntry";
     public const string PermissionsManager = "PermissionsManager";
     public const string CoursesOfficer = "CoursesOfficer";
+    public const string CoursesAccountant = "CoursesAccountant";
 
     public static readonly IReadOnlyList<OfficeRoleTemplate> All =
     [
         new(Father, "أبونا",
-            "مطّلع على كل حاجة في المكتب: طالبي العمل والشركات ومستنداتهم، الإعلانات الوظيفية والتجارية، المتقدمين والمقابلات، المتابعات، الشكاوى والمقترحات، الحسابات المالية، الباقات، الكورسات، سجل العمليات والتقارير، والموظفين وصلاحياتهم — من غير أي إضافة أو تعديل.",
+            "مطّلع على كل حاجة في المكتب: طالبي العمل والشركات ومستنداتهم، الإعلانات الوظيفية والتجارية، المتقدمين والمقابلات، المتابعات، الشكاوى والمقترحات، الحسابات المالية، الباقات، الكورسات ومدفوعاتها، سجل العمليات والتقارير، والموظفين وصلاحياتهم — من غير أي إضافة أو تعديل.",
             [
-                "offices.view", "officeusers.view", "auditlogs.view", "reports.view", "officecourses.view",
+                "offices.view", "officeusers.view", "auditlogs.view", "reports.view", "officecourses.view", "officecoursepayments.view",
                 "jobseekers.view", "jobseekers.viewdocuments", "hiringfollowupreports.view",
                 "employers.view", "employers.viewdocuments",
                 "jobadvertisements.review", "jobapplications.view", "interviews.view", "jobadvertisementpackages.view",
@@ -37,8 +38,8 @@ public static class OfficeRoleTemplates
                 "dataentry.view",
             ]),
         new(AccountsAuditor, "مراجع الحسابات",
-            "يراجع كل الفلوس الداخلة والخارجة من المكتب: مدفوعات الإعلانات الوظيفية والتجارية والاستردادات والإيصالات — عرض بس من غير تعديل.",
-            ["advertisementpayments.view"]),
+            "يراجع كل الفلوس الداخلة والخارجة من المكتب: مدفوعات الإعلانات الوظيفية والتجارية والكورسات والاستردادات والإيصالات — عرض بس من غير تعديل.",
+            ["advertisementpayments.view", "officecoursepayments.view"]),
         new(Accountant, "المحاسب",
             "يأكّد استلام فلوس كل الإعلانات (الوظيفية والتجارية) ويرفع الإيصال، ويتابع جدول الحسابات المالية اليومي والشهري، ويراجع الاستردادات اللي اتعملت.",
             [
@@ -83,6 +84,9 @@ public static class OfficeRoleTemplates
         new(CoursesOfficer, "مسئول الكورسات",
             "ينزّل كورسات المكتب بكل تفاصيلها وصورها، ومعاها رقم التواصل أو لينك فورم التسجيل، ويعدّلها وينشرها أو يوقفها أو يلغيها.",
             ["officecourses.view", "officecourses.manage"]),
+        new(CoursesAccountant, "محاسب الكورسات",
+            "يسجّل الفلوس اللي دخلت من كل كورس (مين دفع، المبلغ، التاريخ، صورة الإيصال) والاستردادات، وبتظهر في الحسابات المالية والتقارير.",
+            ["officecourses.view", "officecoursepayments.view", "officecoursepayments.record"]),
     ];
 
     public static OfficeRoleTemplate? Find(string code) => All.FirstOrDefault(t => t.Code == code);

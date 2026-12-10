@@ -4,6 +4,7 @@ using Tawzeef.Domain.Common;
 using Tawzeef.Domain.Contracts;
 using Tawzeef.Domain.Entities.Advertisers;
 using Tawzeef.Domain.Entities.CommercialAds;
+using Tawzeef.Domain.Entities.Courses;
 using Tawzeef.Domain.Entities.Employers;
 using Tawzeef.Domain.Entities.JobAdvertisements;
 using Tawzeef.Domain.Enums;
@@ -209,6 +210,34 @@ public class AccountsService(IUnitOfWork uow, IFileStorage fileStorage) : IAccou
                 PackageName = t.Kind == CvTopUpKind.PackageUpgrade ? t.ToPackageName : null,
                 ExtraCvCount = t.ExtraCvCount,
             });
+        }
+
+        // El-Kedseen 2026-12-10: course money recorded by محاسب الكورسات — payments in, and refunds
+        // as ordinary (red, deducted) Refund rows.
+        var coursePayments = await uow.Repository<OfficeCoursePayment>().ListAsync(
+            p => p.OfficeId == officeId && p.IsActive && p.PaidAt >= start && p.PaidAt < end, ct: ct);
+        if (coursePayments.Count > 0)
+        {
+            var courseIds = coursePayments.Select(p => p.CourseId).Distinct().ToList();
+            var courseTitles = (await uow.Repository<OfficeCourse>().ListAsync(c => courseIds.Contains(c.Id), ct: ct)).ToDictionary(c => c.Id, c => c.Title);
+            var recorderIds = coursePayments.Select(p => p.RecordedBy).Distinct().ToList();
+            var recorderNames = (await uow.Repository<ApplicationUser>().ListAsync(u => recorderIds.Contains(u.Id), ct: ct)).ToDictionary(u => u.Id, u => u.FullName);
+            foreach (var p in coursePayments)
+            {
+                entries.Add(new AccountsPaymentListItemDto
+                {
+                    Id = p.Id,
+                    Kind = p.IsRefund ? AccountsEntryKinds.Refund : AccountsEntryKinds.CoursePayment,
+                    AdKind = "Course",
+                    AdTitle = courseTitles.GetValueOrDefault(p.CourseId, string.Empty),
+                    EmployerDisplayName = p.PayerName,
+                    Amount = p.IsRefund ? -p.Amount : p.Amount,
+                    Currency = p.Currency,
+                    PaidAt = p.PaidAt,
+                    RecordedByName = recorderNames.GetValueOrDefault(p.RecordedBy, string.Empty),
+                    ReceiptUrl = p.ReceiptStorageKey is null ? string.Empty : $"/api/office/accounts/course-payments/{p.Id}/receipt",
+                });
+            }
         }
         return entries;
     }

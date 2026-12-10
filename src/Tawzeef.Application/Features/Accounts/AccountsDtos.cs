@@ -27,6 +27,9 @@ public static class AccountsEntryKinds
     public const string Refund = "Refund";
     /// <summary>2026-12-09: a paid package upgrade / extra CVs on a job ad (JobAdvertisementCvTopUp).</summary>
     public const string CvTopUp = "CvTopUp";
+    /// <summary>El-Kedseen 2026-12-10: money for an office course (OfficeCoursePayment, AdKind "Course").
+    /// A course refund is a plain Refund row with AdKind "Course".</summary>
+    public const string CoursePayment = "CoursePayment";
 }
 
 /// <summary>One row of the office's own "الحسابات المالية" ledger (2026-12-08): money in from a

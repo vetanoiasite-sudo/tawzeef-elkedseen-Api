@@ -13,7 +13,8 @@ namespace Tawzeef.Api.Controllers;
 /// only (2026-11-25 product decision: no cross-office/super-admin rollup).</summary>
 [Route("api/office/accounts")]
 public class OfficeAccountsController(
-    IAccountsService service, IAdvertisementRefundService refundService, ICvTopUpService cvTopUps, ICurrentUser currentUser) : ApiControllerBase
+    IAccountsService service, IAdvertisementRefundService refundService, ICvTopUpService cvTopUps,
+    Tawzeef.Application.Features.Courses.IOfficeCoursePaymentService coursePayments, ICurrentUser currentUser) : ApiControllerBase
 {
     [HttpGet("payments")]
     [RequiresPermission("advertisementpayments.view")]
@@ -58,6 +59,15 @@ public class OfficeAccountsController(
 
         var file = result.Data!;
         return File(file.Content, string.IsNullOrWhiteSpace(file.ContentType) ? "application/octet-stream" : file.ContentType, file.FileName);
+    }
+
+    /// <summary>El-Kedseen 2026-12-10: a course payment / refund receipt, from the accounts table.</summary>
+    [HttpGet("course-payments/{id:guid}/receipt")]
+    [RequiresPermission("advertisementpayments.view")]
+    public async Task<IActionResult> GetCoursePaymentReceipt(Guid id, CancellationToken ct)
+    {
+        var file = await coursePayments.GetReceiptAsync(RequireOfficeId(), id, ct);
+        return file is null ? NotFound() : File(file.Content, file.ContentType);
     }
 
     private async Task<IActionResult> ReceiptAsync(Guid id, AdvertisementKind kind, CancellationToken ct)

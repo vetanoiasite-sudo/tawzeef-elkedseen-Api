@@ -71,6 +71,7 @@ internal static class ExcelLabels
     {
         ["JobAdPayment"] = "سداد إعلان وظيفة", ["CommercialAdPayment"] = "سداد إعلان تجاري",
         ["Refund"] = "استرداد", ["CvTopUp"] = "CVs زيادة / ترقية باقة",
+        ["CoursePayment"] = "سداد كورس",
     };
 
     private static string? From(Dictionary<string, string> map, object? value) =>

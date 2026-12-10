@@ -35,7 +35,7 @@ public class CoursesController(IOfficeCourseService service) : ApiControllerBase
 /// <summary>El-Kedseen 2026-12-10: the office's own courses screen — officecourses.view to see,
 /// officecourses.manage (مسئول الكورسات, مدير الخدمة) to add, edit, publish, cancel and delete.</summary>
 [Route("api/office/courses")]
-public class OfficeCoursesController(IOfficeCourseService service, ICurrentUser currentUser) : ApiControllerBase
+public class OfficeCoursesController(IOfficeCourseService service, IOfficeCoursePaymentService payments, ICurrentUser currentUser) : ApiControllerBase
 {
     [HttpGet]
     [RequiresPermission("officecourses.view")]
@@ -96,5 +96,68 @@ public class OfficeCoursesController(IOfficeCourseService service, ICurrentUser 
     public async Task<IActionResult> SetCover(Guid id, Guid imageId, CancellationToken ct)
         => Respond(await service.SetCoverAsync(RequireOfficeId(), id, imageId, ct));
 
+    // ───── El-Kedseen 2026-12-10: course money — محاسب الكورسات (officecoursepayments.*) ─────
+
+    [HttpGet("{id:guid}/payments")]
+    [RequiresPermission("officecoursepayments.view")]
+    public async Task<IActionResult> ListPayments(Guid id, CancellationToken ct)
+        => Respond(await payments.ListAsync(RequireOfficeId(), id, ct));
+
+    [HttpPost("{id:guid}/payments")]
+    [RequiresPermission("officecoursepayments.record")]
+    public async Task<IActionResult> RecordPayment(Guid id, [FromForm] RecordCoursePaymentRequest request, CancellationToken ct)
+    {
+        var dto = new RecordOfficeCoursePaymentDto
+        {
+            PayerName = request.PayerName,
+            PayerPhone = request.PayerPhone,
+            Amount = request.Amount,
+            IsRefund = request.IsRefund,
+            PaidOn = request.PaidOn,
+            Notes = request.Notes,
+        };
+        if (request.Receipt is { Length: > 0 } file)
+        {
+            await using var stream = file.OpenReadStream();
+            return Respond(await payments.RecordAsync(RequireOfficeId(), id, RequireUserId(), dto, stream, file.FileName, file.ContentType, file.Length, ct));
+        }
+        return Respond(await payments.RecordAsync(RequireOfficeId(), id, RequireUserId(), dto, null, null, null, 0, ct));
+    }
+
+    [HttpDelete("{id:guid}/payments/{paymentId:guid}")]
+    [RequiresPermission("officecoursepayments.record")]
+    public async Task<IActionResult> DeletePayment(Guid id, Guid paymentId, CancellationToken ct)
+        => Respond(await payments.DeleteAsync(RequireOfficeId(), id, paymentId, ct));
+
+    [HttpGet("{id:guid}/payments/{paymentId:guid}/receipt")]
+    [RequiresPermission("officecoursepayments.view")]
+    public async Task<IActionResult> PaymentReceipt(Guid id, Guid paymentId, CancellationToken ct)
+    {
+        var file = await payments.GetReceiptAsync(RequireOfficeId(), paymentId, ct);
+        return file is null ? NotFound() : File(file.Content, file.ContentType);
+    }
+
+    private Guid RequireUserId() => currentUser.Id ?? throw new UnauthorizedAccessException();
     private Guid RequireOfficeId() => currentUser.OfficeId ?? throw new UnauthorizedAccessException();
+}
+
+/// <summary>El-Kedseen 2026-12-10: the course payment form (multipart, optional receipt photo).</summary>
+public class RecordCoursePaymentRequest
+{
+    [System.ComponentModel.DataAnnotations.Required(ErrorMessage = "اسم اللي دفع مطلوب."), System.ComponentModel.DataAnnotations.MaxLength(200, ErrorMessage = "الاسم طويل أكتر من اللازم.")]
+    public string PayerName { get; set; } = string.Empty;
+
+    [System.ComponentModel.DataAnnotations.MaxLength(30, ErrorMessage = "رقم التليفون طويل أكتر من اللازم.")]
+    public string? PayerPhone { get; set; }
+
+    [System.ComponentModel.DataAnnotations.Range(0.01, 1_000_000, ErrorMessage = "المبلغ غير صحيح.")]
+    public decimal Amount { get; set; }
+
+    public bool IsRefund { get; set; }
+    public DateOnly? PaidOn { get; set; }
+
+    [System.ComponentModel.DataAnnotations.MaxLength(500, ErrorMessage = "الملاحظات طويلة أكتر من اللازم.")]
+    public string? Notes { get; set; }
+
+    public IFormFile? Receipt { get; set; }
 }

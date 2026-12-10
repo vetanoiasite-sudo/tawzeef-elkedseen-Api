@@ -45,3 +45,23 @@ public class OfficeCourseImageConfiguration : IEntityTypeConfiguration<OfficeCou
         b.HasIndex(x => new { x.CourseId, x.SortOrder });
     }
 }
+
+/// <summary>El-Kedseen 2026-12-10: money recorded for a course by محاسب الكورسات.</summary>
+public class OfficeCoursePaymentConfiguration : IEntityTypeConfiguration<OfficeCoursePayment>
+{
+    public void Configure(EntityTypeBuilder<OfficeCoursePayment> b)
+    {
+        b.ToTable("OfficeCoursePayments");
+        b.HasKey(x => x.Id);
+        b.Property(x => x.PayerName).IsRequired().HasMaxLength(200);
+        b.Property(x => x.PayerPhone).HasMaxLength(30);
+        b.Property(x => x.Amount).HasColumnType("decimal(18,2)");
+        b.Property(x => x.Currency).IsRequired().HasMaxLength(10);
+        b.Property(x => x.Notes).HasMaxLength(500);
+        b.Property(x => x.ReceiptStorageKey).HasMaxLength(500);
+        b.Property(x => x.ReceiptOriginalFileName).HasMaxLength(260);
+        b.Property(x => x.ReceiptContentType).HasMaxLength(100);
+        b.HasIndex(x => new { x.OfficeId, x.PaidAt });
+        b.HasIndex(x => x.CourseId);
+    }
+}

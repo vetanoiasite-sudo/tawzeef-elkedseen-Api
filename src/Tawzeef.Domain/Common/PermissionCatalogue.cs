@@ -52,6 +52,8 @@ public static class PermissionCatalogue
         ("reports", ["view"]),
         // El-Kedseen 2026-12-10: the office's public courses (OfficeCourse) — مسئول الكورسات manages.
         ("officecourses", ["view", "manage"]),
+        // El-Kedseen 2026-12-10: money received for courses (OfficeCoursePayment) — محاسب الكورسات.
+        ("officecoursepayments", ["view", "record"]),
         ("dashboards", ["view"]),
         ("platformsettings", ["view", "edit"]),
         // Job seeker's own course history — self-service only, never a StaffPermissionGrant
@@ -151,6 +153,8 @@ public static class PermissionCatalogue
         new("reports.view", "المكتب", "عرض وتنزيل التقارير"),
         new("officecourses.view", "الكورسات", "عرض كورسات المكتب في شاشة المكتب"),
         new("officecourses.manage", "الكورسات", "إضافة الكورسات وتعديلها ونشرها وإلغاؤها"),
+        new("officecoursepayments.view", "الكورسات", "عرض مدفوعات الكورسات"),
+        new("officecoursepayments.record", "الكورسات", "تسجيل مدفوعات واستردادات الكورسات"),
     ];
 
     /// <summary>Every active office member holds these from membership alone, any role, no
