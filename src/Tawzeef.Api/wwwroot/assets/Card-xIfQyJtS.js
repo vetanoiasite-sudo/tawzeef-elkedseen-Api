@@ -1,0 +1,1 @@
+import{t as e}from"./clsx-DB0hHKMi.js";import{t}from"./jsx-runtime-Wy9s6hX0.js";var n=t();function r({className:t,...r}){return(0,n.jsx)(`div`,{className:e(`rounded-300 border border-border-primary bg-surface p-6`,t),...r})}export{r as t};
