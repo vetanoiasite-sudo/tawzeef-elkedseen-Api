@@ -32,6 +32,14 @@ public class EmploymentOffice : IEntity
     /// to a higher package is still possible). Currency EGP, like the packages.</summary>
     public decimal? ExtraCvPrice { get; set; }
 
+    /// <summary>El-Kedseen, 2026-12-10 (product owner): the office reviews only during working
+    /// hours, Egypt time, every day — whole hours, start inclusive / end exclusive (8 → 23 means
+    /// 8:00 AM to 11:00 PM; 24 = midnight). Anything sent for review outside them shows a warning
+    /// (OfficeWorkingHours). Set by the service manager (مدير الخدمة) only; default 8 AM–11 PM
+    /// (migration OfficeWorkingHours gives existing offices the same).</summary>
+    public int WorkingHoursStart { get; set; } = OfficeWorkingHoursDefaults.Start;
+    public int WorkingHoursEnd { get; set; } = OfficeWorkingHoursDefaults.End;
+
     public OfficeStatus Status { get; set; } = OfficeStatus.Active;
 
     /// <summary>Office photo/logo — public, no review workflow, same reasoning as

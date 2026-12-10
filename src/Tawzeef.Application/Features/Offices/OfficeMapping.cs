@@ -17,6 +17,8 @@ internal static class OfficeMapping
         Phone = e.Phone,
         Email = e.Email,
         PaymentContactPhone = e.PaymentContactPhone,
+        WorkingHoursStart = e.WorkingHoursStart,
+        WorkingHoursEnd = e.WorkingHoursEnd,
         Status = e.Status.ToString(),
         LogoUrl = FileVersion.Url($"/api/offices/{e.Id}/logo", e.LogoStorageKey),
     };

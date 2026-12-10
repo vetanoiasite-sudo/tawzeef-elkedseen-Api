@@ -85,6 +85,49 @@ public class OfficeService(IUnitOfWork uow, IFileStorage fileStorage, IConfigura
         return ServiceResult<OfficeDto>.Success(office.ToDto());
     }
 
+    public async Task<ServiceResult<OfficeWorkingHoursDto>> GetWorkingHoursAsync(CancellationToken ct = default)
+    {
+        var office = await TheOffice.GetAsync(uow, ct);
+        if (office is null) return ServiceResult<OfficeWorkingHoursDto>.NotFound(TheOffice.UnavailableMessage);
+        return ServiceResult<OfficeWorkingHoursDto>.Success(ToWorkingHoursDto(office));
+    }
+
+    public async Task<ServiceResult<OfficeWorkingHoursDto>> SetWorkingHoursAsync(
+        Guid officeId, Guid userId, UpdateOfficeWorkingHoursDto dto, CancellationToken ct = default)
+    {
+        // Product owner 2026-12-10: the service manager decides the hours — not other staff, even
+        // with offices.edit.
+        var isServiceManager = await uow.Repository<UserOfficeMembership>().AnyAsync(
+            m => m.OfficeId == officeId && m.UserId == userId && m.Role == OfficeRole.OfficeAdmin
+                 && m.MembershipStatus == MembershipStatus.Active && m.IsActive, ct);
+        if (!isServiceManager)
+            return ServiceResult<OfficeWorkingHoursDto>.Forbidden("مدير الخدمة بس هو اللي يقدر يغيّر مواعيد العمل.");
+
+        if (!OfficeWorkingHours.IsValid(dto.StartHour, dto.EndHour))
+            return ServiceResult<OfficeWorkingHoursDto>.Invalid("مواعيد العمل غير صحيحة — لازم ساعة البداية تكون قبل ساعة النهاية.");
+
+        var office = await uow.Repository<EmploymentOffice>().GetByIdAsync(officeId, ct);
+        if (office is null) return ServiceResult<OfficeWorkingHoursDto>.NotFound("المكتب ده مش موجود.");
+
+        office.WorkingHoursStart = dto.StartHour;
+        office.WorkingHoursEnd = dto.EndHour;
+        uow.Repository<EmploymentOffice>().Update(office);
+        await uow.SaveChangesAsync(ct);
+        return ServiceResult<OfficeWorkingHoursDto>.Success(ToWorkingHoursDto(office));
+    }
+
+    private static OfficeWorkingHoursDto ToWorkingHoursDto(EmploymentOffice office)
+    {
+        var now = DateTime.UtcNow;
+        return new OfficeWorkingHoursDto
+        {
+            StartHour = office.WorkingHoursStart,
+            EndHour = office.WorkingHoursEnd,
+            IsOpenNow = OfficeWorkingHours.IsOpen(office, now),
+            NextOpenAt = OfficeWorkingHours.NextOpenUtc(office, now),
+        };
+    }
+
     public async Task<OfficeLogoFileDto?> GetLogoFileAsync(Guid officeId, CancellationToken ct = default)
     {
         var office = await uow.Repository<EmploymentOffice>().FindAsync(o => o.Id == officeId, ct: ct);

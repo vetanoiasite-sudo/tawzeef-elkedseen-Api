@@ -2698,6 +2698,12 @@ namespace Tawzeef.Infrastructure.Migrations
                     b.Property<byte>("Status")
                         .HasColumnType("tinyint");
 
+                    b.Property<int>("WorkingHoursEnd")
+                        .HasColumnType("int");
+
+                    b.Property<int>("WorkingHoursStart")
+                        .HasColumnType("int");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Code")

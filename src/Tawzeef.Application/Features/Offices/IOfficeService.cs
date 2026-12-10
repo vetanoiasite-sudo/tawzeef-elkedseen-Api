@@ -17,4 +17,10 @@ public interface IOfficeService
         Guid officeId, Stream content, string originalFileName, string contentType, long fileSizeBytes, CancellationToken ct = default);
 
     Task<OfficeLogoFileDto?> GetLogoFileAsync(Guid officeId, CancellationToken ct = default);
+
+    /// <summary>The one office's working hours + whether it's open now (OfficeWorkingHours).</summary>
+    Task<ServiceResult<OfficeWorkingHoursDto>> GetWorkingHoursAsync(CancellationToken ct = default);
+
+    /// <summary>Service manager (OfficeAdmin) of this office only.</summary>
+    Task<ServiceResult<OfficeWorkingHoursDto>> SetWorkingHoursAsync(Guid officeId, Guid userId, UpdateOfficeWorkingHoursDto dto, CancellationToken ct = default);
 }

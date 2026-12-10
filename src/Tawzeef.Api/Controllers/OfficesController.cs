@@ -29,6 +29,19 @@ public class OfficesController(IOfficeService service, ICurrentUser currentUser)
     public async Task<IActionResult> GetPublicOffices(CancellationToken ct)
         => Respond(await service.ListPublicAsync(ct));
 
+    /// <summary>El-Kedseen, 2026-12-10: the office's working hours and whether it's open now — public,
+    /// every page that sends something for review warns when it isn't (OfficeWorkingHours).</summary>
+    [HttpGet("working-hours")]
+    [AllowAnonymous]
+    public async Task<IActionResult> GetWorkingHours(CancellationToken ct)
+        => Respond(await service.GetWorkingHoursAsync(ct));
+
+    /// <summary>Only the service manager (مدير الخدمة) — checked in OfficeService.</summary>
+    [HttpPut("me/working-hours")]
+    [RequiresPermission("offices.edit")]
+    public async Task<IActionResult> UpdateMyWorkingHours([FromBody] UpdateOfficeWorkingHoursDto dto, CancellationToken ct)
+        => Respond(await service.SetWorkingHoursAsync(RequireOfficeId(), currentUser.Id ?? throw new UnauthorizedAccessException(), dto, ct));
+
     /// <summary>The office's own self-service "my office" profile page (2026-11-25) — mirrors
     /// JobSeekersController/EmployersController's "me" pattern. OfficeAdmin gets every permission
     /// for their own office automatically (PermissionChecker); OfficeStaff needs an explicit
