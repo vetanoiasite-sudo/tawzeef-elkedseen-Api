@@ -12,9 +12,6 @@ public interface IAdvertiserProfileService
     /// "NotSubmitted" when no application row exists yet for that office.</summary>
     Task<ServiceResult<List<AdvertiserOfficeStatusDto>>> GetMyOfficeApplicationsAsync(Guid userId, CancellationToken ct = default);
 
-    /// <summary>Adds more offices beyond what registration chose — auto-approved, same as
-    /// registration (AdvertiserOfficeApplication's doc comment), skipping any already applied to.</summary>
-    Task<ServiceResult<List<AdvertiserOfficeStatusDto>>> SubmitToOfficesAsync(Guid userId, SubmitAdvertiserOfficesDto dto, CancellationToken ct = default);
 
     Task<ServiceResult<AdvertiserProfileDto>> UploadLogoAsync(
         Guid userId, Stream content, string originalFileName, string contentType, long fileSizeBytes, CancellationToken ct = default);

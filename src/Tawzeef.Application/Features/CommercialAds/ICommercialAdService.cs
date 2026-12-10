@@ -10,9 +10,9 @@ public interface ICommercialAdService
     Task<ServiceResult<CommercialAdDto>> GetMineByIdAsync(Guid userId, Guid id, CancellationToken ct = default);
 
     /// <summary>What the create/edit-ad form offers in its package picker — active packages only,
-    /// for whichever office the advertiser is currently choosing (no auth beyond being a logged-in
-    /// Advertiser; this is pricing info, not sensitive).</summary>
-    Task<ServiceResult<IReadOnlyList<CommercialAdPackageDto>>> ListActivePackagesForOfficeAsync(Guid officeId, CancellationToken ct = default);
+    /// of the one office (El-Kedseen, 2026-12-10) — no auth beyond being a logged-in Advertiser;
+    /// this is pricing info, not sensitive.</summary>
+    Task<ServiceResult<IReadOnlyList<CommercialAdPackageDto>>> ListActivePackagesAsync(CancellationToken ct = default);
 
     Task<ServiceResult<CommercialAdDto>> CreateAsync(
         Guid userId, CreateCommercialAdDto dto, Stream imageContent, string imageFileName, string imageContentType, long imageFileSizeBytes, CancellationToken ct = default);

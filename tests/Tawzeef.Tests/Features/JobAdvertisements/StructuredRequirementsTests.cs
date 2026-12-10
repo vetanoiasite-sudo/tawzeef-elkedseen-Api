@@ -4,6 +4,7 @@ using Tawzeef.Domain.Common;
 using Tawzeef.Domain.Entities.Employers;
 using Tawzeef.Domain.Entities.JobAdvertisements;
 using Tawzeef.Domain.Entities.JobSeekers;
+using Tawzeef.Domain.Entities.Offices;
 using Tawzeef.Domain.Entities.Platform;
 using Tawzeef.Domain.Enums;
 using Tawzeef.Infrastructure.Persistence;
@@ -34,6 +35,8 @@ public class StructuredRequirementsTests
         var accounting = new JobCategory { Id = Guid.NewGuid(), Name = "Ù…Ø­Ø§Ø³Ø¨Ø© ÙˆÙ…Ø§Ù„ÙŠØ©" };
         var engineerTitle = new JobTitleOption { Id = Guid.NewGuid(), CategoryId = engineering.Id, Name = "Ù…Ù‡Ù†Ø¯Ø³ Ù…Ø¯Ù†ÙŠ" };
 
+        // El-Kedseen (2026-12-10): the ad always goes through the one office (TheOffice).
+        await uow.Repository<EmploymentOffice>().AddAsync(new EmploymentOffice { Id = officeId, Name = "Office", Code = "OFF" });
         await uow.Repository<Employer>().AddAsync(employer);
         await uow.Repository<EmployerOfficeApplication>().AddAsync(new EmployerOfficeApplication
         {
@@ -49,7 +52,6 @@ public class StructuredRequirementsTests
 
     private static CreateJobAdvertisementDto Dto(Arranged a, Guid? categoryId) => new()
     {
-        OfficeId = a.OfficeId,
         JobAdvertisementPackageId = a.Package.Id,
         Title = "Ù…Ù‡Ù†Ø¯Ø³ Ù…ÙˆÙ‚Ø¹",
         CategoryId = categoryId,
@@ -107,7 +109,7 @@ public class StructuredRequirementsTests
 
         var updateDto = new UpdateJobAdvertisementDto
         {
-            OfficeId = a.OfficeId, JobAdvertisementPackageId = a.Package.Id, Title = "Ù…Ø­Ø§Ø³Ø¨", CategoryId = a.Accounting.Id,
+            JobAdvertisementPackageId = a.Package.Id, Title = "Ù…Ø­Ø§Ø³Ø¨", CategoryId = a.Accounting.Id,
             RequiredCareerLevel = CareerLevel.Unspecified,
             Terms = new JobAdTermsInputDto { RequiredExperience = ExperienceRange.NoExperience },
             RequiredLanguages = [new() { LanguageCode = LanguageCode.French, MinLevel = LanguageProficiencyLevel.Fair }],

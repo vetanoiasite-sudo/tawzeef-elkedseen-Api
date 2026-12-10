@@ -32,12 +32,6 @@ public interface IEmployerProfileService
     /// "NotSubmitted" when no application row exists yet for that office.</summary>
     Task<ServiceResult<List<EmployerOfficeStatusDto>>> GetMyOfficeApplicationsAsync(Guid userId, CancellationToken ct = default);
 
-    /// <summary>The employer's old one-time SelectOfficeAsync, now repeatable and multi-office —
-    /// submits to specific offices, or every currently-active office, skipping any already applied
-    /// to. A new row starts Submitted instead of Draft when the required documents are already all
-    /// uploaded (SubmitForReviewAsync's own gate already satisfied).</summary>
-    Task<ServiceResult<List<EmployerOfficeStatusDto>>> SubmitToOfficesAsync(Guid userId, SubmitEmployerOfficesDto dto, CancellationToken ct = default);
-
     Task<ServiceResult<EmployerProfileDto>> UploadLogoAsync(
         Guid userId, Stream content, string originalFileName, string contentType, long fileSizeBytes, CancellationToken ct = default);
 

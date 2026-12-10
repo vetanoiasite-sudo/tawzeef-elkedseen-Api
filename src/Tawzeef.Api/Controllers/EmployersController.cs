@@ -27,22 +27,13 @@ public class EmployersController(
     public async Task<IActionResult> UpdateMyProfile([FromBody] UpdateEmployerProfileDto dto, CancellationToken ct)
         => Respond(await service.UpdateMyProfileAsync(RequireUserId(), dto, ct));
 
-    /// <summary>Every office, paired with this employer's own status there — "NotSubmitted" for
-    /// one never applied to (confirmed 2026-11-24: an employer may submit to several offices).</summary>
-    /// <summary>The company's offices and status — owner and (2026-12-08) company staff, who need
-    /// it to post ads; it carries no sensitive company data.</summary>
+    /// <summary>The company's status at the office — owner and (2026-12-08) company staff, who need
+    /// it to post ads; it carries no sensitive company data. El-Kedseen (2026-12-10): one office
+    /// only, so a single row and no "apply to another office" anymore.</summary>
     [HttpGet("me/offices")]
     [RequiresPermission("employers.viewoffices")]
     public async Task<IActionResult> GetMyOffices(CancellationToken ct)
         => Respond(await service.GetMyOfficeApplicationsAsync(RequireUserId(), ct));
-
-    /// <summary>Submit to specific offices, or every currently-active office — repeatable, the old
-    /// one-time SelectOfficeAsync's replacement (registration still collects none, per
-    /// RegisterEmployerDto's doc comment — always a post-registration action).</summary>
-    [HttpPost("me/offices")]
-    [RequiresPermission("employers.editown")]
-    public async Task<IActionResult> SubmitToOffices([FromBody] SubmitEmployerOfficesDto dto, CancellationToken ct)
-        => Respond(await service.SubmitToOfficesAsync(RequireUserId(), dto, ct));
 
     [HttpPost("me/documents")]
     [RequiresPermission("employers.uploaddocuments")]

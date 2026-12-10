@@ -117,14 +117,6 @@ public class RegisterJobSeekerDto
     [Required(ErrorMessage = "كلمة المرور مطلوبة."), MinLength(8, ErrorMessage = "كلمة المرور لازم تكون 8 حروف/أرقام على الأقل.")]
     public string Password { get; set; } = string.Empty;
 
-    /// <summary>At least one office, or AllOffices — confirmed 2026-11-24: a job seeker may submit
-    /// to several offices (or all of them) to review the same uploaded documents. Unlike Employer,
-    /// still collected right at registration, not deferred (JobSeekerOfficeApplication's doc
-    /// comment): the job seeker needs at least one office lined up before document upload even
-    /// makes sense. More offices can be added later via JobSeekersController.SubmitToOffices.</summary>
-    public List<Guid> OfficeIds { get; set; } = [];
-    public bool AllOffices { get; set; }
-
     /// <summary>Must be true — enforced in AuthService.RegisterJobSeekerAsync, not by a data
     /// annotation ([Required] on bool never rejects the default `false`). Added 2026-12-01:
     /// registration now gates on explicit terms/privacy-policy acceptance, like every other site.</summary>
@@ -175,13 +167,6 @@ public class RegisterEmployerDto
     [MaxLength(200, ErrorMessage = "إيميل مسئول التوظيف طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "إيميل مسئول التوظيف غير صالح.")]
     public string? HiringContactEmail { get; set; }
 
-    /// <summary>At least one office, or AllOffices — same reasoning as RegisterJobSeekerDto's own
-    /// OfficeIds/AllOffices (confirmed 2026-11-24: employer registration mirrors job-seeker
-    /// registration exactly, office choice included). More offices can still be added later via
-    /// EmployersController's me/offices (EmployerProfileService.SubmitToOfficesAsync).</summary>
-    public List<Guid> OfficeIds { get; set; } = [];
-    public bool AllOffices { get; set; }
-
     /// <summary>Same as RegisterJobSeekerDto.AcceptTerms.</summary>
     public bool AcceptTerms { get; set; }
 }
@@ -225,9 +210,6 @@ public class RegisterAdvertiserDto
 
     [Required(ErrorMessage = "كلمة المرور مطلوبة."), MinLength(8, ErrorMessage = "كلمة المرور لازم تكون 8 حروف/أرقام على الأقل.")]
     public string Password { get; set; } = string.Empty;
-
-    public List<Guid> OfficeIds { get; set; } = [];
-    public bool AllOffices { get; set; }
 
     /// <summary>Same as RegisterJobSeekerDto.AcceptTerms.</summary>
     public bool AcceptTerms { get; set; }

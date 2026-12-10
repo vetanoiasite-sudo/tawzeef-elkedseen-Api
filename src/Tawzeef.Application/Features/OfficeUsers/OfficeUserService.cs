@@ -31,8 +31,11 @@ public class OfficeUserService(
         bool callerIsAdmin;
         if (inviterIsSuperAdmin)
         {
-            if (dto.OfficeId is null) return ServiceResult.Invalid("لازم تحدد المكتب لما تبعت دعوة كسوبر أدمن.");
-            officeId = dto.OfficeId.Value;
+            // El-Kedseen (2026-12-10): one office only — the SuperAdmin invites into it (TheOffice);
+            // a passed OfficeId is still honoured if it's that same office.
+            var theOffice = await TheOffice.GetAsync(uow, ct);
+            if (theOffice is null) return ServiceResult.Invalid(TheOffice.UnavailableMessage);
+            officeId = dto.OfficeId ?? theOffice.Id;
             callerIsAdmin = true;
         }
         else

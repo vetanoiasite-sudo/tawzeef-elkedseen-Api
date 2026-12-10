@@ -203,8 +203,30 @@ public class JobSeekerProfileService(
         // job seeker is still Draft/Rejected at into Submitted, instead of a single profile field.
         var pending = await uow.Repository<JobSeekerOfficeApplication>().ListAsync(
             a => a.JobSeekerId == profile.Id && (a.ReviewStatus == JobSeekerReviewStatus.Draft || a.ReviewStatus == JobSeekerReviewStatus.Rejected), ct: ct);
+
+        // El-Kedseen (2026-12-10): one office, nothing to pick — a profile that somehow has no row
+        // for it yet (the old "apply to another office" covered that) is sent to it right here.
+        if (pending.Count == 0
+            && !await uow.Repository<JobSeekerOfficeApplication>().AnyAsync(a => a.JobSeekerId == profile.Id, ct)
+            && await TheOffice.GetAsync(uow, ct) is { } theOffice)
+        {
+            await uow.Repository<JobSeekerOfficeApplication>().AddAsync(new JobSeekerOfficeApplication
+            {
+                Id = Guid.NewGuid(),
+                JobSeekerId = profile.Id,
+                OfficeId = theOffice.Id,
+                ReviewStatus = JobSeekerReviewStatus.Submitted,
+            }, ct);
+            await notificationService.CreateForOfficeMembersWithPermissionAsync(
+                theOffice.Id, ["jobseekers.review"], "JobSeeker.Submitted",
+                $"باحث عن عمل جديد قدّم ملفه للمراجعة: \"{profile.FullName}\".",
+                nameof(JobSeekerProfile), profile.Id, ct);
+            await uow.SaveChangesAsync(ct);
+            return ServiceResult<JobSeekerProfileDto>.Success(profile.ToDto(activeDocuments));
+        }
+
         if (pending.Count == 0)
-            return ServiceResult<JobSeekerProfileDto>.Conflict("لا يوجد مكتب في انتظار التقديم حاليًا.");
+            return ServiceResult<JobSeekerProfileDto>.Conflict("ملفك اتبعت للمكتب قبل كده.");
 
         foreach (var application in pending)
         {
@@ -227,18 +249,6 @@ public class JobSeekerProfileService(
         var profile = await uow.Repository<JobSeekerProfile>().FindAsync(p => p.UserId == userId, ct: ct);
         if (profile is null) return ServiceResult<List<JobSeekerOfficeStatusDto>>.NotFound("لا يوجد ملف باحث عن عمل لهذا المستخدم.");
 
-        return ServiceResult<List<JobSeekerOfficeStatusDto>>.Success(await BuildOfficeStatusListAsync(profile.Id, ct));
-    }
-
-    public async Task<ServiceResult<List<JobSeekerOfficeStatusDto>>> SubmitToOfficesAsync(Guid userId, SubmitJobSeekerOfficesDto dto, CancellationToken ct = default)
-    {
-        var profile = await uow.Repository<JobSeekerProfile>().FindAsync(p => p.UserId == userId, ct: ct);
-        if (profile is null) return ServiceResult<List<JobSeekerOfficeStatusDto>>.NotFound("لا يوجد ملف باحث عن عمل لهذا المستخدم.");
-
-        var error = await AddOfficeApplicationsAsync(profile, dto.OfficeIds, dto.AllOffices, ct);
-        if (error is not null) return ServiceResult<List<JobSeekerOfficeStatusDto>>.Invalid(error);
-
-        await uow.SaveChangesAsync(ct);
         return ServiceResult<List<JobSeekerOfficeStatusDto>>.Success(await BuildOfficeStatusListAsync(profile.Id, ct));
     }
 
@@ -307,45 +317,6 @@ public class JobSeekerProfileService(
         });
     }
 
-    /// <summary>Shared by SubmitToOfficesAsync and AuthService.RegisterJobSeekerAsync (the latter
-    /// inlines the same shape instead of calling this, since the profile row isn't saved yet at
-    /// that point). Silently skips any office already applied to — repeatable, not a one-time
-    /// action like the old SelectOfficeAsync.</summary>
-    private async Task<string?> AddOfficeApplicationsAsync(JobSeekerProfile profile, List<Guid> officeIds, bool allOffices, CancellationToken ct)
-    {
-        var jobSeekerId = profile.Id;
-        var offices = allOffices
-            ? await uow.Repository<EmploymentOffice>().ListAsync(o => o.Status == OfficeStatus.Active, ct: ct)
-            : await uow.Repository<EmploymentOffice>().ListAsync(o => officeIds.Contains(o.Id) && o.Status == OfficeStatus.Active, ct: ct);
-        if (offices.Count == 0) return "اختر مكتب توظيف صالح واحدًا على الأقل.";
-
-        var existingOfficeIds = (await uow.Repository<JobSeekerOfficeApplication>().ListAsync(a => a.JobSeekerId == jobSeekerId, ct: ct))
-            .Select(a => a.OfficeId).ToHashSet();
-        var readyForReview = await IsReadyForReviewAsync(jobSeekerId, ct) && (await MissingRequiredFieldsAsync(profile, ct)).Count == 0;
-
-        foreach (var office in offices)
-        {
-            if (existingOfficeIds.Contains(office.Id)) continue;
-            await uow.Repository<JobSeekerOfficeApplication>().AddAsync(new JobSeekerOfficeApplication
-            {
-                Id = Guid.NewGuid(),
-                JobSeekerId = jobSeekerId,
-                OfficeId = office.Id,
-                ReviewStatus = readyForReview ? JobSeekerReviewStatus.Submitted : JobSeekerReviewStatus.Draft,
-            }, ct);
-
-            // Audit 🟡 (2026-12-03): an office added after the documents were complete went straight
-            // to Submitted, but nobody at that office was told — the same notice SubmitForReviewAsync
-            // sends, to the newly added office only.
-            if (readyForReview)
-                await notificationService.CreateForOfficeMembersWithPermissionAsync(
-                    office.Id, ["jobseekers.review"], "JobSeeker.Submitted",
-                    $"باحث عن عمل جديد قدّم ملفه للمراجعة: \"{profile.FullName}\".",
-                    nameof(JobSeekerProfile), profile.Id, ct);
-        }
-        return null;
-    }
-
     private async Task<List<string>> MissingRequiredFieldsAsync(JobSeekerProfile profile, CancellationToken ct)
     {
         var categoryName = profile.DesiredCategoryId is { } categoryId
@@ -354,12 +325,6 @@ public class JobSeekerProfileService(
         return JobSeekerRequiredFields.Missing(profile, categoryName);
     }
 
-    private async Task<bool> IsReadyForReviewAsync(Guid jobSeekerId, CancellationToken ct)
-    {
-        var presentTypes = (await uow.Repository<JobSeekerDocument>().ListAsync(d => d.JobSeekerId == jobSeekerId && d.IsActive, ct: ct))
-            .Select(d => d.DocumentType).ToHashSet();
-        return JobSeekerRequiredDocuments.Types.All(presentTypes.Contains);
-    }
 
     private async Task<List<JobSeekerOfficeStatusDto>> BuildOfficeStatusListAsync(Guid jobSeekerId, CancellationToken ct)
     {

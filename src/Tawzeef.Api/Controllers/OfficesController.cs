@@ -1,4 +1,3 @@
-using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Tawzeef.Api.Authorization;
@@ -8,6 +7,8 @@ using Tawzeef.Domain.Contracts;
 
 namespace Tawzeef.Api.Controllers;
 
+/// <summary>El-Kedseen (2026-12-10): one office only — no creating, turning off, counting or
+/// exporting offices, and no public office page. The SuperAdmin edits the office's data and logo.</summary>
 [Route("api/[controller]")]
 public class OfficesController(IOfficeService service, ICurrentUser currentUser) : ApiControllerBase
 {
@@ -16,36 +17,13 @@ public class OfficesController(IOfficeService service, ICurrentUser currentUser)
     public async Task<IActionResult> GetOffices(CancellationToken ct)
         => Respond(await service.ListAsync(ct));
 
-    [HttpPost]
-    [SuperAdminOnly]
-    public async Task<IActionResult> CreateOffice([FromBody] CreateOfficeDto dto, CancellationToken ct)
-        => Respond(await service.CreateAsync(dto, ct));
-
     [HttpPut("{id:guid}")]
     [SuperAdminOnly]
     public async Task<IActionResult> UpdateOffice(Guid id, [FromBody] UpdateOfficeDto dto, CancellationToken ct)
         => Respond(await service.UpdateAsync(id, dto, ct));
 
-    [HttpPost("{id:guid}/activate")]
-    [SuperAdminOnly]
-    [RequiresPermission("offices.edit")]
-    public async Task<IActionResult> ActivateOffice(Guid id, CancellationToken ct)
-        => Respond(await service.ActivateAsync(id, ct));
-
-    [HttpPost("{id:guid}/deactivate")]
-    [SuperAdminOnly]
-    [RequiresPermission("offices.deactivate")]
-    public async Task<IActionResult> DeactivateOffice(Guid id, CancellationToken ct)
-        => Respond(await service.DeactivateAsync(id, ct));
-
-    /// <summary>SuperAdmin dashboard tiles — cheap counts, no new entities.</summary>
-    [HttpGet("stats")]
-    [SuperAdminOnly]
-    [RequiresPermission("offices.view")]
-    public async Task<IActionResult> GetStats(CancellationToken ct)
-        => Respond(await service.GetStatsAsync(ct));
-
-    /// <summary>Public registration dropdown — name/city only (RBAC_PERMISSIONS.md §0 item 3).</summary>
+    /// <summary>Name/city/logo only. El-Kedseen (2026-12-10): no office picker anymore — this is the
+    /// one office, used by the header for its logo.</summary>
     [HttpGet("public")]
     [AllowAnonymous]
     public async Task<IActionResult> GetPublicOffices(CancellationToken ct)
@@ -74,48 +52,6 @@ public class OfficesController(IOfficeService service, ICurrentUser currentUser)
 
         await using var stream = file.OpenReadStream();
         return Respond(await service.UploadLogoAsync(RequireOfficeId(), stream, file.FileName, file.ContentType, file.Length, ct));
-    }
-
-    /// <summary>The public "view this office's profile" page — job seekers/employers browsing
-    /// offices before (or instead of) the registration dropdown. Same anonymity rule as a paused
-    /// job ad: an Inactive office's id confirms nothing (API_DOCUMENTATION.md §3.7).</summary>
-    [HttpGet("{id:guid}/public")]
-    [AllowAnonymous]
-    public async Task<IActionResult> GetPublicOffice(Guid id, CancellationToken ct)
-        => Respond(await service.GetPublicByIdAsync(id, ct));
-
-    /// <summary>The one PDF/Excel-style report this app needed concretely scoped: a CSV (opens
-    /// directly in Excel) of the office directory, for SuperAdmin to hand off or archive. A
-    /// plain controller-level CSV writer, no new dependency — matches this codebase's
-    /// dependency-light style.</summary>
-    [HttpGet("export")]
-    [SuperAdminOnly]
-    [RequiresPermission("offices.view")]
-    public async Task<IActionResult> GetOfficesExport(CancellationToken ct)
-    {
-        var result = await service.ListAsync(ct);
-        if (!result.IsSuccess) return Respond(result);
-
-        var csv = new StringBuilder();
-        csv.AppendLine("Name,ArabicName,Code,City,Address,Phone,Email,Status");
-        foreach (var office in result.Data!)
-        {
-            csv.AppendLine(string.Join(',', new[]
-            {
-                office.Name, office.ArName, office.Code, office.City, office.Address, office.Phone, office.Email, office.Status,
-            }.Select(CsvEscape)));
-        }
-
-        var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray();
-        return File(bytes, "text/csv", $"offices-{DateTime.UtcNow:yyyyMMdd}.csv");
-    }
-
-    private static string CsvEscape(string? value)
-    {
-        value ??= string.Empty;
-        return value.Contains(',') || value.Contains('"') || value.Contains('\n')
-            ? $"\"{value.Replace("\"", "\"\"")}\""
-            : value;
     }
 
     /// <summary>No review workflow — a logo upload just replaces the previous one. Reuses

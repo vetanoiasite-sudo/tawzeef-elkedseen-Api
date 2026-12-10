@@ -33,6 +33,23 @@ public class DbInitializer(AppDbContext context) : IDbInitializer
 
         await context.SaveChangesAsync(ct);
 
+        // El-Kedseen (2026-12-10): this copy serves ONE office and nobody can create offices
+        // anymore (Application/Common/TheOffice.cs), so an empty database gets it here. Its name,
+        // contact data and logo are edited from the app; its 3+3 packages are created on first use
+        // (OfficeDefaultPackages). Never touches a database that already has an office.
+        if (!await context.EmploymentOffices.AnyAsync(ct))
+        {
+            context.EmploymentOffices.Add(new EmploymentOffice
+            {
+                Id = Guid.NewGuid(),
+                Name = "El-Kedseen Employment Office",
+                ArName = "مكتب توظيف القديسين بسيدي بشر",
+                Code = "ELKEDSEEN",
+                Governorate = "الإسكندرية",
+            });
+            await context.SaveChangesAsync(ct);
+        }
+
         var existingSettingKeys = await context.PlatformSettings.Select(s => s.Key).ToListAsync(ct);
         var missingSettings = PlatformSettingKeys.All.Where(s => !existingSettingKeys.Contains(s.Key));
 

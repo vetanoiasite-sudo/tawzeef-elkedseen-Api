@@ -2,33 +2,6 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Tawzeef.Application.Features.Offices;
 
-public class CreateOfficeDto
-{
-    [Required(ErrorMessage = "اسم المكتب مطلوب."), MaxLength(200, ErrorMessage = "اسم المكتب طويل أكتر من اللازم.")]
-    public string Name { get; set; } = string.Empty;
-
-    [MaxLength(200, ErrorMessage = "اسم المكتب بالعربية طويل أكتر من اللازم.")]
-    public string? ArName { get; set; }
-
-    [Required(ErrorMessage = "كود المكتب مطلوب."), MaxLength(30, ErrorMessage = "كود المكتب طويل أكتر من اللازم.")]
-    public string Code { get; set; } = string.Empty;
-
-    [MaxLength(300, ErrorMessage = "العنوان طويل أكتر من اللازم.")]
-    public string? Address { get; set; }
-
-    [MaxLength(100, ErrorMessage = "اسم المحافظة طويل أكتر من اللازم.")]
-    public string? Governorate { get; set; }
-
-    [MaxLength(100, ErrorMessage = "اسم المدينة طويل أكتر من اللازم.")]
-    public string? City { get; set; }
-
-    [MaxLength(30, ErrorMessage = "رقم التليفون طويل أكتر من اللازم.")]
-    public string? Phone { get; set; }
-
-    [MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده غير صالح.")]
-    public string? Email { get; set; }
-}
-
 public class OfficeDto
 {
     public Guid Id { get; set; }
@@ -97,11 +70,4 @@ public class UpdateOfficeDto
     /// <summary>EmploymentOffice.PaymentContactPhone's doc comment.</summary>
     [MaxLength(30, ErrorMessage = "رقم التليفون طويل أكتر من اللازم.")]
     public string? PaymentContactPhone { get; set; }
-}
-
-public class OfficePlatformStatsDto
-{
-    public int TotalOfficesCount { get; set; }
-    public int ActiveOfficesCount { get; set; }
-    public int InactiveOfficesCount { get; set; }
 }

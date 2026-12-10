@@ -43,36 +43,6 @@ public class AdvertiserProfileService(IUnitOfWork uow, IFileStorage fileStorage,
         return ServiceResult<List<AdvertiserOfficeStatusDto>>.Success(await BuildOfficeStatusListAsync(advertiser.Id, ct));
     }
 
-    public async Task<ServiceResult<List<AdvertiserOfficeStatusDto>>> SubmitToOfficesAsync(Guid userId, SubmitAdvertiserOfficesDto dto, CancellationToken ct = default)
-    {
-        var advertiser = await uow.Repository<Advertiser>().FindAsync(a => a.UserId == userId, ct: ct);
-        if (advertiser is null) return ServiceResult<List<AdvertiserOfficeStatusDto>>.NotFound("مفيش حساب معلن مربوط بالمستخدم ده.");
-
-        var offices = dto.AllOffices
-            ? await uow.Repository<EmploymentOffice>().ListAsync(o => o.Status == OfficeStatus.Active, ct: ct)
-            : await uow.Repository<EmploymentOffice>().ListAsync(o => dto.OfficeIds.Contains(o.Id) && o.Status == OfficeStatus.Active, ct: ct);
-        if (offices.Count == 0) return ServiceResult<List<AdvertiserOfficeStatusDto>>.Invalid("اختر مكتب توظيف صالح واحدًا على الأقل.");
-
-        var existingOfficeIds = (await uow.Repository<AdvertiserOfficeApplication>().ListAsync(a => a.AdvertiserId == advertiser.Id, ct: ct))
-            .Select(a => a.OfficeId).ToHashSet();
-
-        foreach (var office in offices)
-        {
-            if (existingOfficeIds.Contains(office.Id)) continue;
-            await uow.Repository<AdvertiserOfficeApplication>().AddAsync(new AdvertiserOfficeApplication
-            {
-                Id = Guid.NewGuid(),
-                AdvertiserId = advertiser.Id,
-                OfficeId = office.Id,
-                VerificationStatus = AdvertiserVerificationStatus.Approved,
-                ApprovedAt = DateTime.UtcNow,
-            }, ct);
-        }
-
-        await uow.SaveChangesAsync(ct);
-        return ServiceResult<List<AdvertiserOfficeStatusDto>>.Success(await BuildOfficeStatusListAsync(advertiser.Id, ct));
-    }
-
     public async Task<ServiceResult<AdvertiserProfileDto>> UploadLogoAsync(
         Guid userId, Stream content, string originalFileName, string contentType, long fileSizeBytes, CancellationToken ct = default)
     {

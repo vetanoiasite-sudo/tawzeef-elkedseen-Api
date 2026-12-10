@@ -69,8 +69,14 @@ public class CommercialAdService(IUnitOfWork uow, IFileStorage fileStorage, ICon
             officePaymentContactPhone: office?.PaymentContactPhone));
     }
 
-    public async Task<ServiceResult<IReadOnlyList<CommercialAdPackageDto>>> ListActivePackagesForOfficeAsync(Guid officeId, CancellationToken ct = default)
+    public async Task<ServiceResult<IReadOnlyList<CommercialAdPackageDto>>> ListActivePackagesAsync(CancellationToken ct = default)
     {
+        var office = await TheOffice.GetAsync(uow, ct);
+        if (office is null) return ServiceResult<IReadOnlyList<CommercialAdPackageDto>>.Success([]);
+        // The fixed 3 packages, created on first use for a brand-new office (OfficeDefaultPackages).
+        if (await OfficeDefaultPackages.EnsureCommercialAsync(uow, office.Id, ct)) await uow.SaveChangesAsync(ct);
+
+        var officeId = office.Id;
         var packages = await uow.Repository<CommercialAdPackage>().ListAsync(p => p.OfficeId == officeId && p.IsActive, ct: ct);
         return ServiceResult<IReadOnlyList<CommercialAdPackageDto>>.Success(
             packages.OrderBy(p => p.Level).Select(p => p.ToDto()).ToList());
@@ -87,17 +93,29 @@ public class CommercialAdService(IUnitOfWork uow, IFileStorage fileStorage, ICon
         var advertiser = await uow.Repository<Advertiser>().FindAsync(a => a.UserId == userId, ct: ct);
         if (advertiser is null) return ServiceResult<CommercialAdDto>.NotFound("مفيش حساب معلن مربوط بالمستخدم ده.");
 
-        // Same gate as JobAdvertisementService.CreateAsync — can't start a draft ad until the
-        // advertiser has an Approved relationship with the chosen office. Unlike Employer, this is
-        // never Draft/Submitted in practice (AdvertiserOfficeApplication's doc comment — rows are
-        // auto-approved at registration), so this also catches "picked an office never applied to".
+        // El-Kedseen (2026-12-10): one office only — the ad always runs through it (TheOffice).
+        var office = await TheOffice.GetAsync(uow, ct);
+        if (office is null) return ServiceResult<CommercialAdDto>.Invalid(TheOffice.UnavailableMessage);
+        var officeId = office.Id;
+
+        // An advertiser's row is created Approved at registration (AdvertiserOfficeApplication's doc
+        // comment); one that somehow has none (the old "add an office" covered that) gets it here.
         var officeApplication = await uow.Repository<AdvertiserOfficeApplication>().FindAsync(
-            a => a.AdvertiserId == advertiser.Id && a.OfficeId == dto.OfficeId && a.VerificationStatus == AdvertiserVerificationStatus.Approved, ct: ct);
+            a => a.AdvertiserId == advertiser.Id && a.OfficeId == officeId, ct: ct);
         if (officeApplication is null)
-            return ServiceResult<CommercialAdDto>.Forbidden("لازم تضيف المكتب ده لحسابك الأول قبل ما تنشر إعلانات تجارية من خلاله.");
+            await uow.Repository<AdvertiserOfficeApplication>().AddAsync(new AdvertiserOfficeApplication
+            {
+                Id = Guid.NewGuid(),
+                AdvertiserId = advertiser.Id,
+                OfficeId = officeId,
+                VerificationStatus = AdvertiserVerificationStatus.Approved,
+                ApprovedAt = DateTime.UtcNow,
+            }, ct);
+        else if (officeApplication.VerificationStatus != AdvertiserVerificationStatus.Approved)
+            return ServiceResult<CommercialAdDto>.Forbidden("حسابك مش متوافق عليه من المكتب حاليًا، فمينفعش تنزل إعلانات تجارية.");
 
         var package = await uow.Repository<CommercialAdPackage>().FindAsync(
-            p => p.Id == dto.CommercialAdPackageId && p.OfficeId == dto.OfficeId, ct: ct);
+            p => p.Id == dto.CommercialAdPackageId && p.OfficeId == officeId, ct: ct);
         if (package is null) return ServiceResult<CommercialAdDto>.NotFound("الباقة غير موجودة.");
         if (!package.IsActive) return ServiceResult<CommercialAdDto>.Invalid("هذه الباقة متوقفة ولا يمكن استخدامها حاليًا.");
 
@@ -113,7 +131,7 @@ public class CommercialAdService(IUnitOfWork uow, IFileStorage fileStorage, ICon
         var ad = new CommercialAd
         {
             Id = Guid.NewGuid(),
-            OfficeId = dto.OfficeId,
+            OfficeId = officeId,
             AdvertiserId = advertiser.Id,
             ImageStorageKey = storageKey,
             ImageOriginalFileName = imageFileName,

@@ -7,15 +7,11 @@ namespace Tawzeef.Application.Features.CommercialAds;
 
 public class CreateCommercialAdDto
 {
-    /// <summary>Which of the advertiser's own Approved offices this ad runs through — same
-    /// reasoning as CreateJobAdvertisementDto.OfficeId.</summary>
-    [Required(ErrorMessage = "لازم تحدد المكتب.")]
-    public Guid OfficeId { get; set; }
-
     /// <summary>Confirmed 2026-11-30: the advertiser picks the package themselves while filling in
     /// the ad's own details — not the office at payment-confirm time (the job-ad-packages flow's
     /// pattern, reversed on purpose for this feature per explicit product decision). Must belong to
-    /// the chosen OfficeId and be IsActive (CommercialAdService.CreateAsync).</summary>
+    /// the office and be IsActive (CommercialAdService.CreateAsync). El-Kedseen (2026-12-10): no
+    /// OfficeId anymore — one office only (TheOffice).</summary>
     [Required(ErrorMessage = "لازم تختار باقة.")]
     public Guid CommercialAdPackageId { get; set; }
 

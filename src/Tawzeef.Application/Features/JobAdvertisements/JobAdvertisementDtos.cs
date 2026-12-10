@@ -7,17 +7,11 @@ namespace Tawzeef.Application.Features.JobAdvertisements;
 
 public class CreateJobAdvertisementDto
 {
-    /// <summary>Which of the employer's own Approved offices this ad posts through — required
-    /// since an employer may now be approved at several offices (confirmed 2026-11-24,
-    /// EmployerOfficeApplication's doc comment); a single-office employer still has to pass their
-    /// one office's id, the frontend just doesn't need to show a picker for it.</summary>
-    [Required(ErrorMessage = "لازم تحدد المكتب.")]
-    public Guid OfficeId { get; set; }
-
     /// <summary>Confirmed 2026-11-30: the employer picks the package themselves while filling in
     /// the ad's own details — not the office at payment-confirm time (reversed from how this used
     /// to work, same direction as the commercial-ads feature's own package-selection flow). Must
-    /// belong to the chosen OfficeId and be IsActive (JobAdvertisementService.CreateAsync).</summary>
+    /// belong to the office and be IsActive (JobAdvertisementService.CreateAsync). El-Kedseen
+    /// (2026-12-10): there's no OfficeId to pass anymore — one office only (TheOffice).</summary>
     [Required(ErrorMessage = "لازم تختار باقة.")]
     public Guid JobAdvertisementPackageId { get; set; }
 

@@ -16,12 +16,3 @@ public class EmployerOfficeStatusDto
     public string? CooperationStoppedReason { get; set; }
     public DateTime? CooperationStoppedAt { get; set; }
 }
-
-/// <summary>Submit to specific offices, or every currently-active office — the employer's old
-/// one-time SelectOfficeAsync, now repeatable (registration itself still collects none, per
-/// RegisterEmployerDto's doc comment — this is always a post-registration action).</summary>
-public class SubmitEmployerOfficesDto
-{
-    public List<Guid> OfficeIds { get; set; } = [];
-    public bool AllOffices { get; set; }
-}

@@ -167,8 +167,30 @@ public class EmployerProfileService(
         // field. Also covers "no office chosen yet" (nothing Draft to push forward).
         var pending = await uow.Repository<EmployerOfficeApplication>().ListAsync(
             a => a.EmployerId == employer.Id && (a.VerificationStatus == EmployerVerificationStatus.Draft || a.VerificationStatus == EmployerVerificationStatus.Rejected), ct: ct);
+
+        // El-Kedseen (2026-12-10): one office, nothing to pick — a company that somehow has no row
+        // for it yet (the old "apply to another office" covered that) is sent to it right here.
+        if (pending.Count == 0
+            && !await uow.Repository<EmployerOfficeApplication>().AnyAsync(a => a.EmployerId == employer.Id, ct)
+            && await TheOffice.GetAsync(uow, ct) is { } theOffice)
+        {
+            await uow.Repository<EmployerOfficeApplication>().AddAsync(new EmployerOfficeApplication
+            {
+                Id = Guid.NewGuid(),
+                EmployerId = employer.Id,
+                OfficeId = theOffice.Id,
+                VerificationStatus = EmployerVerificationStatus.Submitted,
+            }, ct);
+            await notificationService.CreateForOfficeMembersWithPermissionAsync(
+                theOffice.Id, ["employers.review"], "Employer.Submitted",
+                $"صاحب عمل جديد قدّم ملفه للمراجعة: \"{employer.DisplayName}\".",
+                nameof(Employer), employer.Id, ct);
+            await uow.SaveChangesAsync(ct);
+            return ServiceResult<EmployerProfileDto>.Success(employer.ToDto(activeDocuments));
+        }
+
         if (pending.Count == 0)
-            return ServiceResult<EmployerProfileDto>.Invalid("اختر مكتب التوظيف الذي ستتقدم إليه أولًا.");
+            return ServiceResult<EmployerProfileDto>.Conflict("ملف الشركة اتبعت للمكتب قبل كده.");
 
         foreach (var application in pending)
         {
@@ -191,18 +213,6 @@ public class EmployerProfileService(
         var employer = await EmployerAccounts.FindForUserAsync(uow, userId, ct);
         if (employer is null) return ServiceResult<List<EmployerOfficeStatusDto>>.NotFound("لا يوجد حساب صاحب عمل لهذا المستخدم.");
 
-        return ServiceResult<List<EmployerOfficeStatusDto>>.Success(await BuildOfficeStatusListAsync(employer.Id, ct));
-    }
-
-    public async Task<ServiceResult<List<EmployerOfficeStatusDto>>> SubmitToOfficesAsync(Guid userId, SubmitEmployerOfficesDto dto, CancellationToken ct = default)
-    {
-        var employer = await uow.Repository<Employer>().FindAsync(e => e.UserId == userId, ct: ct);
-        if (employer is null) return ServiceResult<List<EmployerOfficeStatusDto>>.NotFound("لا يوجد حساب صاحب عمل لهذا المستخدم.");
-
-        var error = await AddOfficeApplicationsAsync(employer, dto.OfficeIds, dto.AllOffices, ct);
-        if (error is not null) return ServiceResult<List<EmployerOfficeStatusDto>>.Invalid(error);
-
-        await uow.SaveChangesAsync(ct);
         return ServiceResult<List<EmployerOfficeStatusDto>>.Success(await BuildOfficeStatusListAsync(employer.Id, ct));
     }
 
@@ -313,48 +323,6 @@ public class EmployerProfileService(
         City = e.City,
         LogoUrl = FileVersion.Url($"/api/employers/{e.Id}/logo", e.LogoStorageKey),
     };
-
-    /// <summary>Shared by SubmitToOfficesAsync — the employer's old one-time SelectOfficeAsync, now
-    /// repeatable. Silently skips any office already applied to.</summary>
-    private async Task<string?> AddOfficeApplicationsAsync(Employer employer, List<Guid> officeIds, bool allOffices, CancellationToken ct)
-    {
-        var employerId = employer.Id;
-        var offices = allOffices
-            ? await uow.Repository<EmploymentOffice>().ListAsync(o => o.Status == OfficeStatus.Active, ct: ct)
-            : await uow.Repository<EmploymentOffice>().ListAsync(o => officeIds.Contains(o.Id) && o.Status == OfficeStatus.Active, ct: ct);
-        if (offices.Count == 0) return "اختر مكتب توظيف صالح واحدًا على الأقل.";
-
-        var existingOfficeIds = (await uow.Repository<EmployerOfficeApplication>().ListAsync(a => a.EmployerId == employerId, ct: ct))
-            .Select(a => a.OfficeId).ToHashSet();
-        var readyForReview = await IsReadyForReviewAsync(employer, ct);
-
-        foreach (var office in offices)
-        {
-            if (existingOfficeIds.Contains(office.Id)) continue;
-            await uow.Repository<EmployerOfficeApplication>().AddAsync(new EmployerOfficeApplication
-            {
-                Id = Guid.NewGuid(),
-                EmployerId = employerId,
-                OfficeId = office.Id,
-                VerificationStatus = readyForReview ? EmployerVerificationStatus.Submitted : EmployerVerificationStatus.Draft,
-            }, ct);
-
-            // Audit 🟡 (2026-12-03): same notice SubmitForReviewAsync sends, to the newly added office only.
-            if (readyForReview)
-                await notificationService.CreateForOfficeMembersWithPermissionAsync(
-                    office.Id, ["employers.review"], "Employer.Submitted",
-                    $"صاحب عمل جديد قدّم ملفه للمراجعة: \"{employer.DisplayName}\".",
-                    nameof(Employer), employer.Id, ct);
-        }
-        return null;
-    }
-
-    private async Task<bool> IsReadyForReviewAsync(Employer employer, CancellationToken ct)
-    {
-        var presentTypes = (await uow.Repository<EmployerDocument>().ListAsync(d => d.EmployerId == employer.Id && d.IsActive, ct: ct))
-            .Select(d => d.DocumentType).ToHashSet();
-        return EmployerRequiredDocuments.For(employer.BusinessType).All(presentTypes.Contains);
-    }
 
     private async Task<List<EmployerOfficeStatusDto>> BuildOfficeStatusListAsync(Guid employerId, CancellationToken ct)
     {

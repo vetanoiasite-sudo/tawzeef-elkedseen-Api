@@ -12,8 +12,14 @@ namespace Tawzeef.Application.Features.JobAdvertisements;
 
 public class JobAdvertisementService(IUnitOfWork uow, INotificationService notificationService) : IJobAdvertisementService
 {
-    public async Task<ServiceResult<IReadOnlyList<JobAdvertisementPackageDto>>> ListActivePackagesForOfficeAsync(Guid officeId, CancellationToken ct = default)
+    public async Task<ServiceResult<IReadOnlyList<JobAdvertisementPackageDto>>> ListActivePackagesAsync(CancellationToken ct = default)
     {
+        var office = await TheOffice.GetAsync(uow, ct);
+        if (office is null) return ServiceResult<IReadOnlyList<JobAdvertisementPackageDto>>.Success([]);
+        // The fixed 3 packages, created on first use for a brand-new office (OfficeDefaultPackages).
+        if (await OfficeDefaultPackages.EnsureJobAdvertisementAsync(uow, office.Id, ct)) await uow.SaveChangesAsync(ct);
+
+        var officeId = office.Id;
         var packages = await uow.Repository<JobAdvertisementPackage>().ListAsync(p => p.OfficeId == officeId && p.IsActive, ct: ct);
         return ServiceResult<IReadOnlyList<JobAdvertisementPackageDto>>.Success(
             packages.OrderBy(p => p.Level).Select(p => p.ToDto()).ToList());
@@ -90,19 +96,22 @@ public class JobAdvertisementService(IUnitOfWork uow, INotificationService notif
         var employer = await EmployerAccounts.FindForUserAsync(uow, userId, ct);
         if (employer is null) return ServiceResult<JobAdvertisementDto>.NotFound("مفيش حساب صاحب عمل مربوط بالمستخدم ده.");
 
-        // Can't even start a draft ad until the employer has at least applied to the specific
-        // office it would post through (confirmed 2026-11-24: an employer may be approved at
-        // several offices, and picks which one per ad) — SubmitForReviewAsync still separately
-        // requires that office's VerificationStatus.Approved before the ad can go to its review
-        // queue; this is the earlier gate.
+        // El-Kedseen (2026-12-10): one office only — the ad always goes through it (TheOffice).
+        var office = await TheOffice.GetAsync(uow, ct);
+        if (office is null) return ServiceResult<JobAdvertisementDto>.Invalid(TheOffice.UnavailableMessage);
+        var officeId = office.Id;
+
+        // Can't even start a draft ad until the company has applied to the office —
+        // SubmitForReviewAsync still separately requires VerificationStatus.Approved before the ad
+        // can go to its review queue; this is the earlier gate.
         var officeApplication = await uow.Repository<EmployerOfficeApplication>().FindAsync(
-            a => a.EmployerId == employer.Id && a.OfficeId == dto.OfficeId, ct: ct);
+            a => a.EmployerId == employer.Id && a.OfficeId == officeId, ct: ct);
         if (officeApplication is null)
-            return ServiceResult<JobAdvertisementDto>.Forbidden("أكمل ملف الشركة وتقدّم لهذا المكتب قبل نشر إعلانات وظائف من خلاله.");
+            return ServiceResult<JobAdvertisementDto>.Forbidden("أكمل ملف الشركة وابعته للمكتب الأول قبل ما تنزل إعلانات وظائف.");
         // Confirmed 2026-12-03 (WORKFLOWS §4 / TC-EMP-03): while the office has stopped cooperation,
         // creating ads there is denied outright — the employer used to find out only at submit.
         if (officeApplication.CooperationStatus != EmployerCooperationStatus.Active)
-            return ServiceResult<JobAdvertisementDto>.Forbidden("المكتب ده موقف التعاون مع شركتك حاليًا، فمينفعش تنزل إعلانات من خلاله.");
+            return ServiceResult<JobAdvertisementDto>.Forbidden("المكتب موقف التعاون مع شركتك حاليًا، فمينفعش تنزل إعلانات.");
 
         var (requirements, requirementsError) = await JobAdvertisementRequirements.ValidateAsync(uow, dto, ct);
         if (requirementsError is not null) return ServiceResult<JobAdvertisementDto>.Invalid(requirementsError);
@@ -110,11 +119,11 @@ public class JobAdvertisementService(IUnitOfWork uow, INotificationService notif
         // Confirmed 2026-11-30: the employer picks the package themselves at creation — not the
         // office at payment-confirm time (JobAdvertisement.JobAdvertisementPackageId's doc comment).
         var package = await uow.Repository<JobAdvertisementPackage>().FindAsync(
-            p => p.Id == dto.JobAdvertisementPackageId && p.OfficeId == dto.OfficeId, ct: ct);
+            p => p.Id == dto.JobAdvertisementPackageId && p.OfficeId == officeId, ct: ct);
         if (package is null) return ServiceResult<JobAdvertisementDto>.NotFound("الباقة غير موجودة.");
         if (!package.IsActive) return ServiceResult<JobAdvertisementDto>.Invalid("هذه الباقة متوقفة ولا يمكن استخدامها حاليًا.");
 
-        var ad = new JobAdvertisement { Id = Guid.NewGuid(), OfficeId = dto.OfficeId, EmployerId = employer.Id }.ApplyFrom(dto);
+        var ad = new JobAdvertisement { Id = Guid.NewGuid(), OfficeId = officeId, EmployerId = employer.Id }.ApplyFrom(dto);
         ad.SnapshotPackage(package); // the price this ad keeps, whatever the office changes later
         await JobAdvertisementRequirements.ApplyAsync(uow, ad, dto, requirements!, ct);
         await uow.Repository<JobAdvertisement>().AddAsync(ad, ct);

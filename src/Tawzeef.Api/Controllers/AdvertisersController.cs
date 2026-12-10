@@ -23,15 +23,11 @@ public class AdvertisersController(IAdvertiserProfileService service, ICurrentUs
     public async Task<IActionResult> UpdateMyProfile([FromBody] UpdateAdvertiserProfileDto dto, CancellationToken ct)
         => Respond(await service.UpdateMyProfileAsync(RequireUserId(), dto, ct));
 
+    /// <summary>El-Kedseen (2026-12-10): one office only — a single row, no "add an office".</summary>
     [HttpGet("me/offices")]
     [RequiresPermission("commercialads.view")]
     public async Task<IActionResult> GetMyOffices(CancellationToken ct)
         => Respond(await service.GetMyOfficeApplicationsAsync(RequireUserId(), ct));
-
-    [HttpPost("me/offices")]
-    [RequiresPermission("commercialads.editown")]
-    public async Task<IActionResult> SubmitToOffices([FromBody] SubmitAdvertiserOfficesDto dto, CancellationToken ct)
-        => Respond(await service.SubmitToOfficesAsync(RequireUserId(), dto, ct));
 
     [HttpPost("me/logo")]
     [RequiresPermission("commercialads.editown")]

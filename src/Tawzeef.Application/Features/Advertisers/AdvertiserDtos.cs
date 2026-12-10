@@ -35,12 +35,6 @@ public class AdvertiserOfficeStatusDto
     public string VerificationStatus { get; set; } = "NotSubmitted";
 }
 
-public class SubmitAdvertiserOfficesDto
-{
-    public List<Guid> OfficeIds { get; set; } = [];
-    public bool AllOffices { get; set; }
-}
-
 public class AdvertiserLogoFileDto
 {
     public Stream Content { get; set; } = Stream.Null;

@@ -12,9 +12,6 @@ namespace Tawzeef.Api.Controllers;
 /// now sit here, where model binding actually enforces them.</summary>
 public class CreateCommercialAdRequest
 {
-    [Required(ErrorMessage = "لازم تحدد المكتب.")]
-    public Guid OfficeId { get; set; }
-
     [Required(ErrorMessage = "لازم تختار باقة.")]
     public Guid CommercialAdPackageId { get; set; }
 

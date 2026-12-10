@@ -244,15 +244,12 @@ public class AuthService(
         var phoneNumber = dto.MobileNumber.Trim();
 
         // No phone OTP step — removed 2026-11-23 (LoginDto's doc comment). Email OTP is required
-        // instead, added the same day — ConsumeEmailOtpTokenAsync's doc comment. Unlike an
-        // Employer, the job seeker still picks office(s) right here at registration (confirmed
-        // 2026-11-24 — JobSeekerOfficeApplication's doc comment): it's the office(s) that will
-        // review their documents, so there's no "apply later" step to defer it to — though more can
-        // still be added afterward via JobSeekersController.SubmitToOffices.
-        var offices = dto.AllOffices
-            ? await uow.Repository<EmploymentOffice>().ListAsync(o => o.Status == OfficeStatus.Active, ct: ct)
-            : await uow.Repository<EmploymentOffice>().ListAsync(o => dto.OfficeIds.Contains(o.Id) && o.Status == OfficeStatus.Active, ct: ct);
-        if (offices.Count == 0) return ServiceResult<AuthResultDto>.Invalid("اختر مكتب توظيف صالح واحدًا على الأقل.");
+        // instead, added the same day — ConsumeEmailOtpTokenAsync's doc comment. El-Kedseen
+        // (2026-12-10): one office only, so the job seeker is attached to it automatically
+        // (TheOffice) — nothing to pick.
+        var theOffice = await TheOffice.GetAsync(uow, ct);
+        if (theOffice is null) return ServiceResult<AuthResultDto>.Invalid(TheOffice.UnavailableMessage);
+        EmploymentOffice[] offices = [theOffice];
 
         // [Required] on a bool never rejects false, so this is checked here instead — added
         // 2026-12-01: registration now gates on explicit terms/privacy-policy acceptance.
@@ -329,13 +326,10 @@ public class AuthService(
         var phoneNumber = dto.MobileNumber.Trim();
 
         // No OTP verification step here — removed 2026-11-23, temporary (LoginDto's doc comment).
-        // Office choice happens right here at registration, same as RegisterJobSeekerAsync
-        // (confirmed 2026-11-24 — RegisterEmployerDto's doc comment). More offices can still be
-        // added later via EmployersController.SubmitToOffices.
-        var offices = dto.AllOffices
-            ? await uow.Repository<EmploymentOffice>().ListAsync(o => o.Status == OfficeStatus.Active, ct: ct)
-            : await uow.Repository<EmploymentOffice>().ListAsync(o => dto.OfficeIds.Contains(o.Id) && o.Status == OfficeStatus.Active, ct: ct);
-        if (offices.Count == 0) return ServiceResult<AuthResultDto>.Invalid("اختر مكتب توظيف صالح واحدًا على الأقل.");
+        // El-Kedseen (2026-12-10): one office only — the company is attached to it automatically.
+        var theOffice = await TheOffice.GetAsync(uow, ct);
+        if (theOffice is null) return ServiceResult<AuthResultDto>.Invalid(TheOffice.UnavailableMessage);
+        EmploymentOffice[] offices = [theOffice];
 
         // Same as RegisterJobSeekerAsync's own check — see its comment.
         if (!dto.AcceptTerms)
@@ -429,10 +423,10 @@ public class AuthService(
     {
         var phoneNumber = dto.MobileNumber.Trim();
 
-        var offices = dto.AllOffices
-            ? await uow.Repository<EmploymentOffice>().ListAsync(o => o.Status == OfficeStatus.Active, ct: ct)
-            : await uow.Repository<EmploymentOffice>().ListAsync(o => dto.OfficeIds.Contains(o.Id) && o.Status == OfficeStatus.Active, ct: ct);
-        if (offices.Count == 0) return ServiceResult<AuthResultDto>.Invalid("اختر مكتب توظيف صالح واحدًا على الأقل.");
+        // El-Kedseen (2026-12-10): one office only — the advertiser is attached to it automatically.
+        var theOffice = await TheOffice.GetAsync(uow, ct);
+        if (theOffice is null) return ServiceResult<AuthResultDto>.Invalid(TheOffice.UnavailableMessage);
+        EmploymentOffice[] offices = [theOffice];
 
         // Same as RegisterJobSeekerAsync's own check — see its comment.
         if (!dto.AcceptTerms)

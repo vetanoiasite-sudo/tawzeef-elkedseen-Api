@@ -17,11 +17,3 @@ public class JobSeekerOfficeStatusDto
     public DateTime? EmployedAt { get; set; }
     public DateTime? LeftJobAt { get; set; }
 }
-
-/// <summary>Submit to specific offices, or every currently-active office — used both right after
-/// registration (if the job seeker skipped some) and any time later to add more.</summary>
-public class SubmitJobSeekerOfficesDto
-{
-    public List<Guid> OfficeIds { get; set; } = [];
-    public bool AllOffices { get; set; }
-}
