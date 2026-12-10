@@ -101,6 +101,10 @@ public class NotificationService(
                 $"[العامل: {worker.FullName}] {message}", nameof(JobSeekerProfile), worker.Id, ct);
     }
 
+    public Task NotifyDirectAsync(
+        Guid? officeId, Guid recipientUserId, string eventType, string message, string? relatedType = null, Guid? relatedId = null, CancellationToken ct = default)
+        => CreateOneAsync(officeId, recipientUserId, eventType, message, relatedType, relatedId, ct);
+
     private static readonly string[] OwnerOnlyEmployerEvents = ["EmployerProfile.", "EmployerDocument.", "EmployerCooperation."];
 
     private async Task CreateOneAsync(

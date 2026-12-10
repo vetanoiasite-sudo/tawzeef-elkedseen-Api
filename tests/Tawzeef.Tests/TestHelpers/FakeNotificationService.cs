@@ -20,6 +20,9 @@ public class FakeNotificationService : INotificationService
     public Task CreateAsync(Guid? officeId, Guid recipientUserId, string eventType, string message, string? relatedType = null, Guid? relatedId = null, CancellationToken ct = default) =>
         Task.CompletedTask;
 
+    public Task NotifyDirectAsync(Guid? officeId, Guid recipientUserId, string eventType, string message, string? relatedType = null, Guid? relatedId = null, CancellationToken ct = default) =>
+        Task.CompletedTask;
+
     public Task CreateForOfficeAdminsAsync(Guid officeId, string eventType, string message, string? relatedType = null, Guid? relatedId = null, CancellationToken ct = default) =>
         Task.CompletedTask;
 

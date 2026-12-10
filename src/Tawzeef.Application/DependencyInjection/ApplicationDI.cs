@@ -65,6 +65,7 @@ public static class ApplicationDI
         services.AddScoped<ICityService, CityService>();
         services.AddScoped<IJobTitleService, JobTitleService>();
         services.AddScoped<IAccountsService, AccountsService>();
+        services.AddScoped<Features.Courses.IOfficeCourseService, Features.Courses.OfficeCourseService>();
         services.AddScoped<Features.Exports.IOfficeExportService, Features.Exports.OfficeExportService>();
         services.AddScoped<IAdvertiserProfileService, AdvertiserProfileService>();
         services.AddScoped<ICommercialAdPackageService, CommercialAdPackageService>();
@@ -77,6 +78,8 @@ public static class ApplicationDI
         services.AddScoped<IApplicationFlowService, ApplicationFlowService>();
         services.AddHostedService<FollowUpNotificationService>();
         services.AddHostedService<UnpaidJobAdvertisementService>();
+        // El-Kedseen 2026-12-10: the "new course" notifications (CourseAnnouncements).
+        services.AddHostedService<CourseAnnouncementService>();
         return services;
     }
 }

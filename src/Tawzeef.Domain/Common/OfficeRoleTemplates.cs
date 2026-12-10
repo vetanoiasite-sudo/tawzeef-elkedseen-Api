@@ -7,7 +7,8 @@ public sealed record OfficeRoleTemplate(string Code, string Name, string Duties,
 /// (StaffPermissionGrant); their effective permissions are the union (EffectivePermissions). This
 /// is the single place a template's permissions are defined — never copy a list elsewhere.
 /// مدير الخدمة is not a template: it's OfficeRole.OfficeAdmin, which holds everything.
-/// Postponed: مسئول الكورسات / محاسب الكورسات (office courses come later).</summary>
+/// El-Kedseen 2026-12-10: مسئول الكورسات added with the office courses (no payment inside the
+/// platform, so no محاسب كورسات).</summary>
 public static class OfficeRoleTemplates
 {
     public const string Father = "Father";
@@ -19,13 +20,14 @@ public static class OfficeRoleTemplates
     public const string CommercialAdsOfficer = "CommercialAdsOfficer";
     public const string DataEntry = "DataEntry";
     public const string PermissionsManager = "PermissionsManager";
+    public const string CoursesOfficer = "CoursesOfficer";
 
     public static readonly IReadOnlyList<OfficeRoleTemplate> All =
     [
         new(Father, "أبونا",
-            "مطّلع على كل حاجة في المكتب: طالبي العمل والشركات ومستنداتهم، الإعلانات الوظيفية والتجارية، المتقدمين والمقابلات، المتابعات، الشكاوى والمقترحات، الحسابات المالية، الباقات، سجل العمليات والتقارير، والموظفين وصلاحياتهم — من غير أي إضافة أو تعديل.",
+            "مطّلع على كل حاجة في المكتب: طالبي العمل والشركات ومستنداتهم، الإعلانات الوظيفية والتجارية، المتقدمين والمقابلات، المتابعات، الشكاوى والمقترحات، الحسابات المالية، الباقات، الكورسات، سجل العمليات والتقارير، والموظفين وصلاحياتهم — من غير أي إضافة أو تعديل.",
             [
-                "offices.view", "officeusers.view", "auditlogs.view", "reports.view",
+                "offices.view", "officeusers.view", "auditlogs.view", "reports.view", "officecourses.view",
                 "jobseekers.view", "jobseekers.viewdocuments", "hiringfollowupreports.view",
                 "employers.view", "employers.viewdocuments",
                 "jobadvertisements.review", "jobapplications.view", "interviews.view", "jobadvertisementpackages.view",
@@ -78,6 +80,9 @@ public static class OfficeRoleTemplates
         new(PermissionsManager, "مسئول الصلاحيات",
             "يدعو موظفين جداد ويحدد أدوارهم وصلاحياتهم ويوقف حساب موظف — للموظفين بس: ميعدّلش صلاحياته هو، وميلمسش مدير الخدمة ولا أبونا، وميدّيش حد دور مسئول الصلاحيات.",
             ["officeusers.view", "officeusers.invite", "officeusers.edit", "officeusers.deactivate"]),
+        new(CoursesOfficer, "مسئول الكورسات",
+            "ينزّل كورسات المكتب بكل تفاصيلها وصورها، ومعاها رقم التواصل أو لينك فورم التسجيل، ويعدّلها وينشرها أو يوقفها أو يلغيها.",
+            ["officecourses.view", "officecourses.manage"]),
     ];
 
     public static OfficeRoleTemplate? Find(string code) => All.FirstOrDefault(t => t.Code == code);

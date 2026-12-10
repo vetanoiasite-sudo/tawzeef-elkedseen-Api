@@ -28,6 +28,12 @@ public class RecordingNotificationService : INotificationService
         return Task.CompletedTask;
     }
 
+    public Task NotifyDirectAsync(Guid? officeId, Guid recipientUserId, string eventType, string message, string? relatedType = null, Guid? relatedId = null, CancellationToken ct = default)
+    {
+        UserCalls.Add((officeId, recipientUserId, eventType, message, relatedId));
+        return Task.CompletedTask;
+    }
+
     public Task CreateForOfficeAdminsAsync(Guid officeId, string eventType, string message, string? relatedType = null, Guid? relatedId = null, CancellationToken ct = default)
     {
         OfficeAdminCalls.Add((officeId, eventType, message, relatedId));

@@ -16,6 +16,11 @@ public interface INotificationService
 
     Task CreateAsync(Guid? officeId, Guid recipientUserId, string eventType, string message, string? relatedType = null, Guid? relatedId = null, CancellationToken ct = default);
 
+    /// <summary>One notification to exactly this user — no copies to company staff or to a data-entry
+    /// worker's staff. For broadcasts to many people (El-Kedseen's new-course announcement,
+    /// 2026-12-10), where those copies would repeat the same news once per recipient.</summary>
+    Task NotifyDirectAsync(Guid? officeId, Guid recipientUserId, string eventType, string message, string? relatedType = null, Guid? relatedId = null, CancellationToken ct = default);
+
     /// <summary>One notification per active OfficeAdmin of the office — OfficeStaff are never
     /// included, since they may not even have been granted the relevant action.</summary>
     Task CreateForOfficeAdminsAsync(Guid officeId, string eventType, string message, string? relatedType = null, Guid? relatedId = null, CancellationToken ct = default);

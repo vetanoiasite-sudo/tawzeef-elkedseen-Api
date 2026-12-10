@@ -50,6 +50,8 @@ public static class PermissionCatalogue
         ("auditlogs", ["view"]),
         // 2026-12-10: the office's "التقارير" page (period summary as Excel) — مدير الخدمة and أبونا.
         ("reports", ["view"]),
+        // El-Kedseen 2026-12-10: the office's public courses (OfficeCourse) — مسئول الكورسات manages.
+        ("officecourses", ["view", "manage"]),
         ("dashboards", ["view"]),
         ("platformsettings", ["view", "edit"]),
         // Job seeker's own course history — self-service only, never a StaffPermissionGrant
@@ -147,6 +149,8 @@ public static class PermissionCatalogue
         new("offices.view", "المكتب", "عرض بيانات المكتب"),
         new("auditlogs.view", "المكتب", "عرض سجل العمليات"),
         new("reports.view", "المكتب", "عرض وتنزيل التقارير"),
+        new("officecourses.view", "الكورسات", "عرض كورسات المكتب في شاشة المكتب"),
+        new("officecourses.manage", "الكورسات", "إضافة الكورسات وتعديلها ونشرها وإلغاؤها"),
     ];
 
     /// <summary>Every active office member holds these from membership alone, any role, no
