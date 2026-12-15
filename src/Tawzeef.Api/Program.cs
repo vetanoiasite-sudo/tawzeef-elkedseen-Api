@@ -100,7 +100,7 @@ builder.Services.AddAuthorization(options =>
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy => policy.WithOrigins(corsOrigins).AllowAnyHeader().AllowAnyMethod()
-        .WithExposedHeaders("X-Pagination"));
+        .WithExposedHeaders("X-Pagination", "Content-Disposition"));
 });
 
 // Confirmed 2026-12-03: the anonymous POST /api/auth/check-availability answers "is this national

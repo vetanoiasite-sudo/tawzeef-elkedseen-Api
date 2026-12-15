@@ -67,6 +67,9 @@ public class EmployerProfileDto
     public string? CompanyPhone { get; set; }
     public string? RepresentativeName { get; set; }
     public string? RepresentativeRole { get; set; }
+    /// <summary>2026-12-15 (E2E): the mobile typed at sign-up (the account's PhoneNumber) — set only
+    /// on the office's company page, which otherwise showed no way to reach the representative.</summary>
+    public string? RepresentativeMobile { get; set; }
 
     /// <summary>Pharmacy / Shop / Other (2026-12-03) — decides RequiredDocumentTypes.</summary>
     public string BusinessType { get; set; } = string.Empty;

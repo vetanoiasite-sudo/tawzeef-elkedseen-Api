@@ -55,6 +55,11 @@ public class ComplaintDto
     public string ValidityDecision { get; set; } = string.Empty;
     public string? ResolutionNotes { get; set; }
     public DateTime CreatedAt { get; set; }
+
+    /// <summary>2026-12-15 (E2E): office detail view only — whether the other party is already
+    /// suspended (job seeker) / has cooperation stopped (company) at this office, so the page offers
+    /// only the decision that applies. Null on lists and the sender's own view.</summary>
+    public bool? SubjectIsBlocked { get; set; }
 }
 
 public class ComplaintQueryDto

@@ -117,7 +117,9 @@ public class EmployerReviewService(IUnitOfWork uow, IFileStorage fileStorage, IN
         var office = await uow.Repository<EmploymentOffice>().FindAsync(o => o.Id == officeId, ct: ct);
         var documents = await uow.Repository<EmployerDocument>().ListAsync(d => d.EmployerId == employer!.Id && d.IsActive, ct: ct);
         var validComplaintCount = await CountValidComplaintsAsync(employer!.Id, ct);
-        return ServiceResult<EmployerProfileDto>.Success(employer.ToDto(await OfficeViewAsync(officeId, documents, ct), validComplaintCount, application, office));
+        var dto = employer.ToDto(await OfficeViewAsync(officeId, documents, ct), validComplaintCount, application, office);
+        dto.RepresentativeMobile = (await uow.Repository<ApplicationUser>().FindAsync(u => u.Id == employer.UserId, ct: ct))?.PhoneNumber;
+        return ServiceResult<EmployerProfileDto>.Success(dto);
     }
 
     public async Task<ServiceResult<EmployerProfileDto>> UpdateAsync(

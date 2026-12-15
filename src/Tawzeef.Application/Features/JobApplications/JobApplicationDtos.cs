@@ -51,6 +51,10 @@ public class ApplicantListItemDto
     /// this codebase. Present only once the gate passes, same as Phone/Email.</summary>
     public string? CvDownloadUrl { get; set; }
 
+    /// <summary>2026-12-15 (E2E): whether this office approved a CV for the applicant — the "عرض
+    /// السيرة الذاتية" button only shows when true (it used to open onto a 404).</summary>
+    public bool HasApprovedCv { get; set; }
+
     /// <summary>2026-12-09: how well the applicant fits this ad (JobMatchCalculator) — the list is
     /// sorted by it. Null only if the profile is gone.</summary>
     public int? MatchPercent { get; set; }
@@ -119,6 +123,10 @@ public class ApplicantProfileDto
     public string? Phone { get; set; }
     public string? Email { get; set; }
     public string? CvDownloadUrl { get; set; }
+
+    /// <summary>2026-12-15 (E2E): whether this office approved a CV for the applicant — the "عرض
+    /// السيرة الذاتية" button only shows when true (it used to open onto a 404).</summary>
+    public bool HasApprovedCv { get; set; }
 
     /// <summary>2026-12-09: how well the applicant fits this ad (JobMatchCalculator) — the list is
     /// sorted by it. Null only if the profile is gone.</summary>

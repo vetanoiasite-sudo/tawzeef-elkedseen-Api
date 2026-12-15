@@ -67,6 +67,7 @@ public class ApplicantReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
         var jobSeekerIds = pageItems.Select(a => a.JobSeekerId).Distinct().ToList();
         var profiles = jobSeekerIds.Count == 0 ? [] : await uow.Repository<JobSeekerProfile>().ListAsync(p => jobSeekerIds.Contains(p.Id), ct: ct);
         var profilesById = profiles.ToDictionary(p => p.Id);
+        var withApprovedCv = includeGatedFields ? await SeekersWithApprovedCvAsync(ad.OfficeId, jobSeekerIds, ct) : [];
 
         return ServiceResult<PagedResult<ApplicantListItemDto>>.Success(new PagedResult<ApplicantListItemDto>
         {
@@ -91,6 +92,7 @@ public class ApplicantReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
                     item.Phone = profile.MobileNumber;
                     item.Email = profile.Email;
                     item.CvDownloadUrl = $"/api/employer/applications/{a.Id}/cv";
+                    item.HasApprovedCv = withApprovedCv.Contains(a.JobSeekerId);
                 }
                 return item;
             }).ToList(),
@@ -137,6 +139,19 @@ public class ApplicantReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
 
         await uow.SaveChangesAsync(ct);
         return ServiceResult.Success();
+    }
+
+    /// <summary>2026-12-15 (E2E): the job seekers among these whose CV this office approved — the same
+    /// rule GetCvAsync enforces, so the CV button never opens onto "مفيش سيرة ذاتية".</summary>
+    private async Task<HashSet<Guid>> SeekersWithApprovedCvAsync(Guid officeId, List<Guid> jobSeekerIds, CancellationToken ct)
+    {
+        if (jobSeekerIds.Count == 0) return [];
+        var cvs = await uow.Repository<JobSeekerDocument>().ListAsync(
+            d => jobSeekerIds.Contains(d.JobSeekerId) && d.DocumentType == JobSeekerDocumentType.Cv && d.IsActive, ct: ct);
+        if (cvs.Count == 0) return [];
+        var reviews = await OfficeDocumentReviews.ForOfficeAsync(uow, officeId, cvs.Select(c => c.Id), ct);
+        return cvs.Where(c => reviews.GetValueOrDefault(c.Id)?.ReviewStatus == DocumentReviewStatus.Approved)
+            .Select(c => c.JobSeekerId).ToHashSet();
     }
 
     public async Task<ServiceResult<CvFileDto>> GetCvAsync(Guid userId, Guid applicationId, CancellationToken ct = default)
@@ -240,6 +255,7 @@ public class ApplicantReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
             dto.Phone = profile.MobileNumber;
             dto.Email = profile.Email;
             dto.CvDownloadUrl = $"/api/employer/applications/{application.Id}/cv";
+            dto.HasApprovedCv = (await SeekersWithApprovedCvAsync(application.OfficeId, [profile.Id], ct)).Contains(profile.Id);
         }
 
         return ServiceResult<ApplicantProfileDto>.Success(dto);

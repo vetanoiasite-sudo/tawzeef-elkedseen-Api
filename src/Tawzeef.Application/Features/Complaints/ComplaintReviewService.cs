@@ -81,8 +81,7 @@ public class ComplaintReviewService(
             await uow.SaveChangesAsync(ct);
         }
 
-        var subjectName = await ComplaintSubjectResolver.ResolveOneNameAsync(uow, complaint.SubjectType, complaint.SubjectId, ct);
-        return ServiceResult<ComplaintDto>.Success(complaint.ToDto(subjectName, await SenderNameOfAsync(complaint, ct)));
+        return ServiceResult<ComplaintDto>.Success(await OfficeDtoAsync(complaint, officeId, ct));
     }
 
     public async Task<ServiceResult<ComplaintDto>> TriageAsync(
@@ -127,8 +126,7 @@ public class ComplaintReviewService(
 
         await uow.SaveChangesAsync(ct);
 
-        var subjectName = await ComplaintSubjectResolver.ResolveOneNameAsync(uow, complaint.SubjectType, complaint.SubjectId, ct);
-        return ServiceResult<ComplaintDto>.Success(complaint.ToDto(subjectName, await SenderNameOfAsync(complaint, ct)));
+        return ServiceResult<ComplaintDto>.Success(await OfficeDtoAsync(complaint, officeId, ct));
     }
 
     public async Task<ServiceResult<ComplaintDto>> ResolveAsync(
@@ -166,8 +164,22 @@ public class ComplaintReviewService(
 
         await uow.SaveChangesAsync(ct);
 
+        return ServiceResult<ComplaintDto>.Success(await OfficeDtoAsync(complaint, officeId, ct));
+    }
+
+    /// <summary>The office's view of one complaint: names plus (2026-12-15, E2E) whether the other
+    /// party is already suspended / has cooperation stopped here, so the page offers only the
+    /// decision that applies instead of both buttons at once.</summary>
+    private async Task<ComplaintDto> OfficeDtoAsync(Complaint complaint, Guid officeId, CancellationToken ct)
+    {
         var subjectName = await ComplaintSubjectResolver.ResolveOneNameAsync(uow, complaint.SubjectType, complaint.SubjectId, ct);
-        return ServiceResult<ComplaintDto>.Success(complaint.ToDto(subjectName, await SenderNameOfAsync(complaint, ct)));
+        var dto = complaint.ToDto(subjectName, await SenderNameOfAsync(complaint, ct));
+        dto.SubjectIsBlocked = complaint.SubjectType == ComplaintSubjectType.Employer
+            ? (await uow.Repository<EmployerOfficeApplication>().FindAsync(
+                a => a.EmployerId == complaint.SubjectId && a.OfficeId == officeId, ct: ct))?.CooperationStatus == EmployerCooperationStatus.Stopped
+            : (await uow.Repository<JobSeekerOfficeApplication>().FindAsync(
+                a => a.JobSeekerId == complaint.SubjectId && a.OfficeId == officeId, ct: ct))?.ReviewStatus == JobSeekerReviewStatus.Suspended;
+        return dto;
     }
 
     private async Task<string?> SenderNameOfAsync(Complaint complaint, CancellationToken ct) =>

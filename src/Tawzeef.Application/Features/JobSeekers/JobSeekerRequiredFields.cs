@@ -70,5 +70,5 @@ public static class JobSeekerRequiredFields
     }
 
     public static string Message(List<string> missing) =>
-        $"كمّل بياناتك الأول قبل الإرسال للمكتب — الناقص: {string.Join("، ", missing)}.";
+        $"لسه في بيانات ناقصة لازم تتكمّل قبل الإرسال للمكتب: {string.Join("، ", missing)}.";
 }
