@@ -129,7 +129,7 @@ public class NotificationService(
         // out about a change to their account even if they never open the app.
         var recipient = await userManager.FindByIdAsync(recipientUserId.ToString());
         if (!string.IsNullOrWhiteSpace(recipient?.Email))
-            await emailSender.SendAsync(recipient.Email, "إشعار جديد من توظيف", message, ct);
+            await emailSender.SendAsync(recipient.Email, NotificationEmailSubjects.For(eventType), message, ct);
     }
 
     public async Task CreateForOfficeAdminsAsync(

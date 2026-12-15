@@ -89,6 +89,10 @@ public class InterviewService(IUnitOfWork uow, INotificationService notification
                 return ServiceResult<InterviewDto>.Conflict("المقابلة دي وصلت لحالة نهائية بالفعل.");
             if (dto.Status.Value == InterviewStatus.Scheduled)
                 return ServiceResult<InterviewDto>.Invalid("الحالة ينفع تتغيّر بس لـ: تمت، اتلغت، أو ماحضرش.");
+            // 2026-12-15: same rule as ApplicationFlowService — what happened only after the time.
+            if (dto.Status.Value is InterviewStatus.Completed or InterviewStatus.NoShow
+                && interview.ScheduledAt is { } scheduledAt && scheduledAt > DateTime.UtcNow)
+                return ServiceResult<InterviewDto>.Conflict("مينفعش تسجّل إن المقابلة تمت أو إن المتقدم محضرش قبل ميعادها.");
             interview.Status = dto.Status.Value;
 
             var jobSeeker = await uow.Repository<JobSeekerProfile>().FindAsync(p => p.Id == application!.JobSeekerId, ct: ct);

@@ -35,6 +35,23 @@ public class UpdateOfficeUserPermissionsDto
     public List<string> PermissionCodes { get; set; } = [];
 }
 
+/// <summary>2026-12-15 (product owner): an invite that wasn't accepted yet — shown on the staff
+/// page under "دعوات مستنية" with resend/cancel.</summary>
+public class OfficeStaffInviteDto
+{
+    public Guid Id { get; set; }
+    public string FullName { get; set; } = string.Empty;
+    public string Email { get; set; } = string.Empty;
+    public string Role { get; set; } = string.Empty;
+    public List<string> TemplateNames { get; set; } = [];
+    public DateTime SentAt { get; set; }
+    public DateTime ExpiresAt { get; set; }
+    public bool IsExpired { get; set; }
+
+    /// <summary>Whether the caller may resend or cancel it (same rules as sending it).</summary>
+    public bool CanManage { get; set; }
+}
+
 public class OfficeUserDto
 {
     public Guid MembershipId { get; set; }

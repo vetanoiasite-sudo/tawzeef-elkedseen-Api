@@ -35,6 +35,7 @@ public class FollowUpNotificationService(
     private static readonly TimeSpan AccountsReviewInterval = TimeSpan.FromDays(30);
     private static readonly TimeSpan OverdueEscalationThreshold = TimeSpan.FromDays(14); // two full ReminderInterval cycles
     private static readonly TimeSpan AdExpiryReminderWindow = TimeSpan.FromDays(3);
+    private static readonly TimeSpan InterviewResultReminderInterval = TimeSpan.FromDays(3);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
@@ -60,6 +61,7 @@ public class FollowUpNotificationService(
             await SendHiringFollowUpCheckInsAsync(uow, notificationService, ct);
             await SendEmployerHiringFollowUpCheckInsAsync(uow, notificationService, ct);
             await SendInterviewRemindersAsync(uow, notificationService, ct);
+            await SendInterviewResultRemindersAsync(uow, notificationService, ct);
             await SendInterviewFeedbackRequestsAsync(uow, notificationService, ct);
             await SendPendingApplicantsRemindersAsync(uow, notificationService, ct);
             await SendPendingReviewBacklogRemindersAsync(uow, notificationService, ct);
@@ -240,6 +242,41 @@ public class FollowUpNotificationService(
             }
 
             interview.ReminderSentAt = now;
+            uow.Repository<Interview>().Update(interview);
+        }
+
+        await uow.SaveChangesAsync(ct);
+    }
+
+    /// <summary>2026-12-15 (product owner): the interview time passed and the company hasn't
+    /// recorded the result yet (it can't before the time — ApplicationFlowService) → "سجّل نتيجة
+    /// المقابلة", repeated every 3 days until it's recorded or the interview is cancelled.</summary>
+    private static async Task SendInterviewResultRemindersAsync(IUnitOfWork uow, INotificationService notificationService, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        var repeatBefore = now.Subtract(InterviewResultReminderInterval);
+        var due = await uow.Repository<Interview>().ListAsync(
+            i => i.Status == InterviewStatus.Scheduled && i.IsActive && i.ScheduledAt != null && i.ScheduledAt <= now
+                && (i.ResultReminderLastNotifiedAt == null || i.ResultReminderLastNotifiedAt <= repeatBefore), ct: ct);
+        if (due.Count == 0) return;
+
+        var context = await ResolveInterviewContextAsync(uow, due, ct);
+        var dueApplicationIds = due.Select(i => i.JobApplicationId).Distinct().ToList();
+        var withdrawnIds = (await uow.Repository<JobApplication>().ListAsync(a => dueApplicationIds.Contains(a.Id) && a.WithdrawnAt != null, ct: ct))
+            .Select(a => a.Id).ToHashSet();
+
+        foreach (var interview in due)
+        {
+            if (!context.TryGetValue(interview.Id, out var c) || c.Employer is null) continue;
+            if (withdrawnIds.Contains(interview.JobApplicationId)) continue;
+
+            var when = ArabicDateFormatter.FormatDateTime(interview.ScheduledAt!.Value);
+            await notificationService.CreateAsync(
+                interview.OfficeId, c.Employer.UserId, "Interview.ResultReminder",
+                $"ميعاد مقابلة \"{c.Profile.FullName}\" لوظيفة \"{c.AdTitle}\" ({when}) عدّى — سجّل نتيجتها: حضر ولا لأ، واتقبل ولا لأ.",
+                nameof(JobApplication), interview.JobApplicationId, ct);
+
+            interview.ResultReminderLastNotifiedAt = now;
             uow.Repository<Interview>().Update(interview);
         }
 

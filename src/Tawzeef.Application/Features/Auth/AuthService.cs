@@ -517,6 +517,8 @@ public class AuthService(
         var invite = await uow.Repository<OfficeStaffInvite>().FindAsync(
             i => i.InviteToken == dto.InviteToken && i.AcceptedAt == null, ct: ct);
         if (invite is null) return ServiceResult<AuthResultDto>.NotFound("الدعوة دي مش صحيحة أو اتقبلت قبل كده.");
+        if (!invite.IsActive) // 2026-12-15: cancelled from "دعوات مستنية"
+            return ServiceResult<AuthResultDto>.Invalid("الدعوة دي اتلغت — اطلب من مدير الخدمة أو مسئول الصلاحيات دعوة جديدة.");
         if (invite.ExpiresAt < DateTime.UtcNow)
             return ServiceResult<AuthResultDto>.Invalid("رابط الدعوة صلاحيته خلصت — اطلب من مدير الخدمة أو مسئول الصلاحيات دعوة جديدة.");
 

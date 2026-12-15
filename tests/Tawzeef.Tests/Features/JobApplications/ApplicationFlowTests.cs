@@ -51,6 +51,31 @@ public class ApplicationFlowTests
 
     private static SetInterviewDto Tomorrow(string place = "مقر الشركة") => new() { ScheduledAt = DateTime.UtcNow.AddDays(1), LocationOrMeetingDetails = place };
 
+    /// <summary>2026-12-15: a result can only be recorded once the interview time has passed.</summary>
+    private static async Task PassTheInterviewTimeAsync(Scenario s)
+    {
+        var interview = (await s.Uow.Repository<Interview>().FindAsync(i => i.JobApplicationId == s.Application.Id && i.IsActive))!;
+        interview.ScheduledAt = DateTime.UtcNow.AddHours(-1);
+        s.Uow.Repository<Interview>().Update(interview);
+        await s.Uow.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task Result_CannotBeRecordedBeforeTheInterviewTime()
+    {
+        await using var context = InMemoryDbContextFactory.Create();
+        var s = await BuildAsync(context);
+        await s.Flow.SetInterviewAsync(s.Employer.UserId, s.Application.Id, Tomorrow());
+
+        var early = await s.Flow.RecordInterviewResultAsync(s.Employer.UserId, s.Application.Id, new InterviewResultDto { Attended = false });
+        await PassTheInterviewTimeAsync(s);
+        var onTime = await s.Flow.RecordInterviewResultAsync(s.Employer.UserId, s.Application.Id, new InterviewResultDto { Attended = false });
+
+        Assert.False(early.IsSuccess);
+        Assert.Contains("قبل ميعادها", string.Join(" ", early.ErrorMessages));
+        Assert.True(onTime.IsSuccess);
+    }
+
     private async Task<JobApplication> Reload(Scenario s) => (await s.Uow.Repository<JobApplication>().FindAsync(a => a.Id == s.Application.Id))!;
 
     [Fact]
@@ -102,6 +127,7 @@ public class ApplicationFlowTests
         await using var context = InMemoryDbContextFactory.Create();
         var s = await BuildAsync(context);
         await s.Flow.SetInterviewAsync(s.Employer.UserId, s.Application.Id, Tomorrow());
+        await PassTheInterviewTimeAsync(s);
         var start = DateTime.UtcNow.Date.AddDays(3);
 
         var result = await s.Flow.RecordInterviewResultAsync(s.Employer.UserId, s.Application.Id,
@@ -123,6 +149,7 @@ public class ApplicationFlowTests
         await using var context = InMemoryDbContextFactory.Create();
         var s = await BuildAsync(context);
         await s.Flow.SetInterviewAsync(s.Employer.UserId, s.Application.Id, Tomorrow());
+        await PassTheInterviewTimeAsync(s);
 
         var noShow = await s.Flow.RecordInterviewResultAsync(s.Employer.UserId, s.Application.Id, new InterviewResultDto { Attended = false });
         var again = await s.Flow.SetInterviewAsync(s.Employer.UserId, s.Application.Id, Tomorrow());
@@ -141,6 +168,7 @@ public class ApplicationFlowTests
 
         var noInterview = await s.Flow.RecordInterviewResultAsync(s.Employer.UserId, s.Application.Id, new InterviewResultDto { Attended = false });
         await s.Flow.SetInterviewAsync(s.Employer.UserId, s.Application.Id, Tomorrow());
+        await PassTheInterviewTimeAsync(s);
         var noStart = await s.Flow.RecordInterviewResultAsync(s.Employer.UserId, s.Application.Id, new InterviewResultDto { Attended = true, Accepted = true });
 
         Assert.False(noInterview.IsSuccess);
@@ -163,6 +191,7 @@ public class ApplicationFlowTests
         await using var context2 = InMemoryDbContextFactory.Create();
         var h = await BuildAsync(context2);
         await h.Flow.SetInterviewAsync(h.Employer.UserId, h.Application.Id, Tomorrow());
+        await PassTheInterviewTimeAsync(h);
         await h.Flow.RecordInterviewResultAsync(h.Employer.UserId, h.Application.Id, new InterviewResultDto { Attended = true, Accepted = true, StartDate = DateTime.UtcNow.Date });
         var hiredWithdraw = await new JobApplicationService(h.Uow, new FakeNotificationService()).WithdrawAsync(h.Seeker.UserId, h.Application.Id);
         Assert.False(hiredWithdraw.IsSuccess);

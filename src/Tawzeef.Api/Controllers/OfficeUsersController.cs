@@ -25,6 +25,22 @@ public class OfficeUsersController(IOfficeUserService service, ICurrentUser curr
     public async Task<IActionResult> List(CancellationToken ct)
         => Respond(await service.ListAsync(RequireOfficeId(), RequireUserId(), ct));
 
+    /// <summary>2026-12-15: "دعوات مستنية" — invites not accepted yet, with resend/cancel.</summary>
+    [HttpGet("invites")]
+    [RequiresPermission("officeusers.view")]
+    public async Task<IActionResult> ListInvites(CancellationToken ct)
+        => Respond(await service.ListPendingInvitesAsync(RequireOfficeId(), RequireUserId(), ct));
+
+    [HttpPost("invites/{id:guid}/resend")]
+    [RequiresPermission("officeusers.invite")]
+    public async Task<IActionResult> ResendInvite(Guid id, CancellationToken ct)
+        => Respond(await service.ResendInviteAsync(RequireOfficeId(), RequireUserId(), id, ct, RequestOrigin()));
+
+    [HttpDelete("invites/{id:guid}")]
+    [RequiresPermission("officeusers.invite")]
+    public async Task<IActionResult> CancelInvite(Guid id, CancellationToken ct)
+        => Respond(await service.CancelInviteAsync(RequireOfficeId(), RequireUserId(), id, ct));
+
     /// <summary>Role templates (name, duties, permissions) + every grantable permission with its
     /// Arabic label — read by the staff-permissions screen and the invite form.</summary>
     [HttpGet("catalogue")]

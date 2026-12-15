@@ -202,6 +202,11 @@ public class ApplicationFlowService(IUnitOfWork uow, INotificationService notifi
         var interview = await uow.Repository<Interview>().FindAsync(i => i.JobApplicationId == application!.Id && i.IsActive, ct: ct);
         if (application!.EmployerFacingStatus != EmployerApplicationOutcome.ContactedInterviewScheduled || interview is not { Status: InterviewStatus.Scheduled })
             return ServiceResult<ApplicationFlowDto>.Conflict("لازم تكون فيه مقابلة محددة الأول.");
+        // 2026-12-15 (product owner): the result only after the interview time — the E2E test
+        // could record "اتقبل" five days before the interview. A reminder goes out once it passes.
+        if (interview.ScheduledAt is { } scheduledAt && scheduledAt > DateTime.UtcNow)
+            return ServiceResult<ApplicationFlowDto>.Conflict(
+                $"مينفعش تسجّل نتيجة المقابلة قبل ميعادها ({ArabicDateFormatter.FormatDateTime(scheduledAt)}) — هيوصلك تنبيه أول ما الميعاد يعدّي.");
         if (dto.Attended && dto.Accepted is null) return ServiceResult<ApplicationFlowDto>.Invalid("اختار مقبول ولا مرفوض.");
 
         DateTime? startDate = null;

@@ -28,6 +28,11 @@ public class Interview : IEntity
     public DateTime? JobSeekerFeedbackAt { get; set; }
     public DateTime? JobSeekerFeedbackLastNotifiedAt { get; set; }
 
+    /// <summary>2026-12-15 (product owner): once the interview time passes and the company still
+    /// hasn't recorded what happened, it gets a "سجّل نتيجة المقابلة" reminder — repeated every 3
+    /// days (FollowUpNotificationService) until the result is in or the interview is cancelled.</summary>
+    public DateTime? ResultReminderLastNotifiedAt { get; set; }
+
     public Guid? CreatedBy { get; set; }
     public DateTime CreationDate { get; set; } = DateTime.UtcNow;
     public Guid? ModifiedBy { get; set; }

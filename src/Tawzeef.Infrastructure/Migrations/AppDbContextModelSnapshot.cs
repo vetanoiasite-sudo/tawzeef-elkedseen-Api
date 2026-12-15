@@ -1430,6 +1430,9 @@ namespace Tawzeef.Infrastructure.Migrations
                     b.Property<DateTime?>("ReminderSentAt")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("ResultReminderLastNotifiedAt")
+                        .HasColumnType("datetime2");
+
                     b.Property<DateTime?>("ScheduledAt")
                         .HasColumnType("datetime2");
 

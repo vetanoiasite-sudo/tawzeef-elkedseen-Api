@@ -60,7 +60,7 @@ public class OfficeUserService(
         // Only an invite that can still be accepted blocks a new one (2026-12-03).
         var now = DateTime.UtcNow;
         var hasPendingInvite = await uow.Repository<OfficeStaffInvite>().AnyAsync(
-            i => i.Email == email && i.AcceptedAt == null && i.ExpiresAt > now, ct);
+            i => i.Email == email && i.AcceptedAt == null && i.IsActive && i.ExpiresAt > now, ct);
         if (hasPendingInvite) return ServiceResult.Conflict("فيه دعوة متبعتة للبريد الإلكتروني ده لسه مستنية الرد.");
 
         var templateCodes = dto.TemplateCodes.Distinct().ToList();
@@ -94,23 +94,111 @@ public class OfficeUserService(
         await uow.Repository<OfficeStaffInvite>().AddAsync(invite, ct);
         await uow.SaveChangesAsync(ct);
 
+        await SendInviteEmailAsync(invite, office, requestOrigin, ct);
+        return ServiceResult.Success();
+    }
+
+    public async Task<ServiceResult<IReadOnlyList<OfficeStaffInviteDto>>> ListPendingInvitesAsync(
+        Guid officeId, Guid actingUserId, CancellationToken ct = default)
+    {
+        var now = DateTime.UtcNow;
+        var callerIsAdmin = await IsOfficeAdminAsync(officeId, actingUserId, ct);
+        var invites = await uow.Repository<OfficeStaffInvite>().ListAsync(
+            i => i.OfficeId == officeId && i.AcceptedAt == null && i.IsActive, ct: ct);
+
+        IReadOnlyList<OfficeStaffInviteDto> result = invites
+            .OrderByDescending(i => i.CreationDate)
+            .Select(i => new OfficeStaffInviteDto
+            {
+                Id = i.Id,
+                FullName = i.FullName,
+                Email = i.Email,
+                Role = i.Role.ToString(),
+                TemplateNames = SplitCodes(i.TemplateCodesCsv).Select(c => OfficeRoleTemplates.Find(c)?.Name ?? c).ToList(),
+                SentAt = i.ModifiedDate ?? i.CreationDate,
+                ExpiresAt = i.ExpiresAt,
+                IsExpired = i.ExpiresAt <= now,
+                CanManage = CanManageInvite(i, callerIsAdmin) is null,
+            })
+            .ToList();
+        return ServiceResult<IReadOnlyList<OfficeStaffInviteDto>>.Success(result);
+    }
+
+    public async Task<ServiceResult> ResendInviteAsync(
+        Guid officeId, Guid actingUserId, Guid inviteId, CancellationToken ct = default, string? requestOrigin = null)
+    {
+        var (invite, error) = await LoadManageableInviteAsync(officeId, actingUserId, inviteId, ct);
+        if (error is not null) return error;
+
+        if (await userManager.FindByEmailAsync(invite!.Email) is not null)
+            return ServiceResult.Conflict("البريد الإلكتروني ده اتسجل بحساب بالفعل — مفيش داعي للدعوة.");
+        var office = await uow.Repository<EmploymentOffice>().FindAsync(o => o.Id == officeId && o.Status == OfficeStatus.Active, ct: ct);
+        if (office is null) return ServiceResult.Invalid("اختار مكتب فعّال وصالح.");
+
+        invite.InviteToken = RandomNumberGenerator.GetHexString(48); // the old link stops working
+        invite.ExpiresAt = DateTime.UtcNow.AddDays(InviteValidDays);
+        invite.ModifiedBy = actingUserId;
+        invite.ModifiedDate = DateTime.UtcNow;
+        uow.Repository<OfficeStaffInvite>().Update(invite);
+        await uow.SaveChangesAsync(ct);
+
+        await SendInviteEmailAsync(invite, office, requestOrigin, ct);
+        return ServiceResult.Success();
+    }
+
+    public async Task<ServiceResult> CancelInviteAsync(Guid officeId, Guid actingUserId, Guid inviteId, CancellationToken ct = default)
+    {
+        var (invite, error) = await LoadManageableInviteAsync(officeId, actingUserId, inviteId, ct);
+        if (error is not null) return error;
+
+        invite!.IsActive = false; // AuthService.AcceptStaffInviteAsync refuses it from now on
+        invite.ModifiedBy = actingUserId;
+        invite.ModifiedDate = DateTime.UtcNow;
+        uow.Repository<OfficeStaffInvite>().Update(invite);
+        await uow.SaveChangesAsync(ct);
+        return ServiceResult.Success();
+    }
+
+    private async Task<(OfficeStaffInvite? Invite, ServiceResult? Error)> LoadManageableInviteAsync(
+        Guid officeId, Guid actingUserId, Guid inviteId, CancellationToken ct)
+    {
+        var invite = await uow.Repository<OfficeStaffInvite>().FindAsync(
+            i => i.Id == inviteId && i.OfficeId == officeId && i.AcceptedAt == null && i.IsActive, ct: ct);
+        if (invite is null) return (null, ServiceResult.NotFound("الدعوة دي مش موجودة أو اتقبلت أو اتلغت."));
+
+        var blocked = CanManageInvite(invite, await IsOfficeAdminAsync(officeId, actingUserId, ct));
+        return blocked is null ? (invite, null) : (null, ServiceResult.Forbidden(blocked));
+    }
+
+    /// <summary>Same rules as sending it: only مدير الخدمة handles a مدير الخدمة invite or one with
+    /// the manager-only roles/permissions.</summary>
+    private static string? CanManageInvite(OfficeStaffInvite invite, bool callerIsAdmin)
+    {
+        if (invite.Role.IsFullAccess())
+            return callerIsAdmin ? null : "مدير الخدمة بس هو اللي يقدر يدير دعوة مدير خدمة.";
+        return ValidateAssignment(SplitCodes(invite.TemplateCodesCsv), SplitCodes(invite.PermissionCodesCsv), callerIsAdmin);
+    }
+
+    private static List<string> SplitCodes(string csv) => csv.Split(',', StringSplitOptions.RemoveEmptyEntries).ToList();
+
+    /// <summary>The invite email — sent on invite and on "إعادة إرسال".</summary>
+    private async Task SendInviteEmailAsync(OfficeStaffInvite invite, EmploymentOffice office, string? requestOrigin, CancellationToken ct)
+    {
         // 2026-12-06: the configured URL wins; otherwise the site the inviting admin is using.
         var configured = (configuration["App:FrontendBaseUrl"] ?? string.Empty).Trim();
         var frontendBaseUrl = (string.IsNullOrEmpty(configured) ? requestOrigin ?? string.Empty : configured).TrimEnd('/');
         var acceptLink = $"{frontendBaseUrl}/accept-invite?token={invite.InviteToken}";
-        var roleLabel = dto.Role.IsFullAccess()
+        var roleLabel = invite.Role.IsFullAccess()
             ? OfficeAdminArabicLabel
-            : string.Join(" + ", templateCodes.Select(c => OfficeRoleTemplates.Find(c)!.Name).DefaultIfEmpty(OfficeStaffArabicLabel));
+            : string.Join(" + ", SplitCodes(invite.TemplateCodesCsv).Select(c => OfficeRoleTemplates.Find(c)?.Name ?? c).DefaultIfEmpty(OfficeStaffArabicLabel));
         var officeName = office.ArName ?? office.Name;
         await emailSender.SendAsync(
-            email,
+            invite.Email,
             "دعوة للانضمام لتوظيف",
             $"اتدعيت كـ \"{roleLabel}\" في \"{officeName}\" على منصة توظيف.\n\n" +
             $"عشان تكمّل حسابك وتختار كلمة المرور، افتح الرابط ده:\n{acceptLink}\n\n" +
             $"الرابط ده شغال لمدة {InviteValidDays} أيام.",
             ct);
-
-        return ServiceResult.Success();
     }
 
     public async Task<ServiceResult<IReadOnlyList<OfficeUserDto>>> ListAsync(Guid officeId, Guid actingUserId, CancellationToken ct = default)
