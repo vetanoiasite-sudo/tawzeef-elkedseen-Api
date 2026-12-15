@@ -1,4 +1,4 @@
-using Tawzeef.Application.Common;
+﻿using Tawzeef.Application.Common;
 using Tawzeef.Application.Features.Accounts;
 using Tawzeef.Application.Features.Employers;
 using Tawzeef.Application.Features.JobAdvertisements;
@@ -86,7 +86,7 @@ public class OfficeExportService(
             "شكاوى صحيحة", "طريقة التسجيل",
         ];
 
-        var filters = Describe(("الحالة", ExcelLabels.OfReviewStatus(query.ReviewStatus)), ("الاسم", query.Name), ("المدينة", query.City));
+        var filters = Describe(("الحالة", ExcelLabels.OfReviewStatus(query.ReviewStatus)), ("الاسم", query.Name), ("المدينة", query.City), ("البحث", query.Search));
         return await FileAsync(officeId, userId, "الباحثين عن عمل", filters, [new ExcelSheet("الباحثين عن عمل", headers, rows)], ct);
     }
 
@@ -136,7 +136,7 @@ public class OfficeExportService(
             "شكاوى صحيحة",
         ];
 
-        var filters = Describe(("الحالة", ExcelLabels.OfReviewStatus(query.VerificationStatus)), ("الاسم", query.DisplayName), ("المدينة", query.City));
+        var filters = Describe(("الحالة", ExcelLabels.OfReviewStatus(query.VerificationStatus)), ("الاسم", query.DisplayName), ("المدينة", query.City), ("البحث", query.Search));
         return await FileAsync(officeId, userId, "الشركات", filters, [new ExcelSheet("الشركات", headers, rows)], ct);
     }
 
@@ -187,7 +187,7 @@ public class OfficeExportService(
             "CVs اتفتحت", "حد الـ CVs",
         ];
 
-        var filters = Describe(("الحالة", ExcelLabels.OfAdStatus(query.Status)), ("مستني السداد", query.AwaitingPaymentOnly == true ? "أيوه" : null));
+        var filters = Describe(("الحالة", ExcelLabels.OfAdStatus(query.Status)), ("مستني السداد", query.AwaitingPaymentOnly == true ? "أيوه" : null), ("البحث", query.Search));
         return await FileAsync(officeId, userId, "الإعلانات الوظيفية", filters, [new ExcelSheet("الإعلانات الوظيفية", headers, rows)], ct);
     }
 

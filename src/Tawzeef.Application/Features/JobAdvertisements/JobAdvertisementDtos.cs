@@ -1,3 +1,4 @@
+﻿using Tawzeef.Application.Common;
 using System.ComponentModel.DataAnnotations;
 using Tawzeef.Application.Features.JobAdvertisementPackages;
 using Tawzeef.Application.Features.Refunds;
@@ -226,6 +227,8 @@ public class JobAdvertisementQueryDto
     /// with no Paid AdvertisementPayment yet (replaces the old ApprovedAwaitingPayment status
     /// filter, now that approval publishes directly). Combine with Status=Published.</summary>
     public bool? AwaitingPaymentOnly { get; set; }
+    /// <summary>2026-12-15 (UX review): the office list's search box — OfficeListSearch.</summary>
+    public string? Search { get; set; }
 
     public int PageIndex { get; set; }
     public int PageSize { get; set; } = 20;

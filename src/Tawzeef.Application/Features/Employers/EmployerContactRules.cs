@@ -1,4 +1,4 @@
-using System.Text.RegularExpressions;
+﻿using Tawzeef.Application.Common;
 
 namespace Tawzeef.Application.Features.Employers;
 
@@ -7,9 +7,6 @@ namespace Tawzeef.Application.Features.Employers;
 /// registration, the employer's own profile edit and the office's correction form.</summary>
 internal static partial class EmployerContactRules
 {
-    [GeneratedRegex(@"^\+?[0-9]{8,15}$")]
-    private static partial Regex PhonePattern();
-
     /// <summary>Accepts "example.com" or "facebook.com/page" as well as a full URL — stores it with
     /// https:// so it's always a working link. Empty → null.</summary>
     public static (string? Value, string? Error) NormalizeWebsite(string? raw)
@@ -27,7 +24,9 @@ internal static partial class EmployerContactRules
                 : (null, "لينك الموقع أو الصفحة مش صحيح.");
     }
 
-    public static bool IsValidPhone(string? phone) => phone is not null && PhonePattern().IsMatch(phone.Trim());
+    /// <summary>2026-12-15: the recruitment officer's number is a person's mobile — Egyptian only,
+    /// stored as "01XXXXXXXXX" (EgyptianMobile). Empty → null.</summary>
+    public static string? NormalizePhone(string? phone) => EgyptianMobile.Normalize(phone);
 
     /// <summary>Name + phone required (employer-side only — the office may not know them).</summary>
     public static string? ValidateHiringContact(string? name, string? phone)
@@ -38,5 +37,7 @@ internal static partial class EmployerContactRules
     }
 
     public static string? ValidatePhoneIfPresent(string? phone)
-        => string.IsNullOrWhiteSpace(phone) || IsValidPhone(phone) ? null : "رقم مسئول التوظيف مش صحيح.";
+        => string.IsNullOrWhiteSpace(phone) || EgyptianMobile.Normalize(phone) is not null
+            ? null
+            : "رقم مسئول التوظيف لازم يكون رقم موبايل مصري صحيح (11 رقم يبدأ بـ 010 أو 011 أو 012 أو 015).";
 }

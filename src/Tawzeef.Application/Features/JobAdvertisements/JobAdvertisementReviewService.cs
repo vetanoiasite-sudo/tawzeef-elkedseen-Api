@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Configuration;
+﻿using Microsoft.Extensions.Configuration;
 using Tawzeef.Application.Common;
 using Tawzeef.Application.Features.Matching;
 using Tawzeef.Application.Features.Notifications;
@@ -42,10 +42,21 @@ public class JobAdvertisementReviewService(
                 .Select(p => p.JobAdvertisementId).ToHashSet()
             : null;
 
+        // Search: the ad's title / job title, or the company's name.
+        var search = OfficeListSearch.Clean(query.Search);
+        var searchEmployerIds = search == null
+            ? []
+            : (await uow.Repository<Employer>().ListAsync(e => e.DisplayName.Contains(search) || e.LegalName.Contains(search), ct: ct))
+                .Select(e => e.Id).ToList();
+
         var page = await uow.Repository<JobAdvertisement>().PageAsync(
             pageIndex,
             pageSize,
             a => a.OfficeId == officeId
+                && (search == null
+                    || a.Title.Contains(search)
+                    || (a.RequiredJobTitle != null && a.RequiredJobTitle.Contains(search))
+                    || searchEmployerIds.Contains(a.EmployerId))
                 && (!query.Status.HasValue || a.Status == query.Status.Value)
                 // "Awaiting payment" without a status (office dashboard) = live unpaid ads plus the
                 // ones stopped for non-payment (2026-12-09) — not old ended ones.

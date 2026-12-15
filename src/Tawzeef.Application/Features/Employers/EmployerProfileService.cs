@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Configuration;
+﻿using Microsoft.Extensions.Configuration;
 using Tawzeef.Application.Common;
 using Tawzeef.Application.Features.Notifications;
 using Tawzeef.Domain.Common;
@@ -60,7 +60,7 @@ public class EmployerProfileService(
         if (dto.BusinessType is { } businessType) employer.BusinessType = businessType;
         employer.Website = website;
         employer.HiringContactName = dto.HiringContactName!.Trim();
-        employer.HiringContactPhone = dto.HiringContactPhone!.Trim();
+        employer.HiringContactPhone = EmployerContactRules.NormalizePhone(dto.HiringContactPhone);
         employer.HiringContactEmail = string.IsNullOrWhiteSpace(dto.HiringContactEmail) ? null : dto.HiringContactEmail.Trim();
 
         // WORKFLOWS_AND_STATE_MACHINES.md §3: editing an Approved company profile automatically

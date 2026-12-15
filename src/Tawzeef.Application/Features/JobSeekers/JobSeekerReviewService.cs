@@ -1,4 +1,4 @@
-using Tawzeef.Application.Common;
+﻿using Tawzeef.Application.Common;
 using Tawzeef.Application.Features.Notifications;
 using Tawzeef.Domain.Common;
 using Tawzeef.Domain.Contracts;
@@ -74,9 +74,17 @@ public class JobSeekerReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
         var applicationsByProfile = applications.ToDictionary(a => a.JobSeekerId);
         var profileIds = applicationsByProfile.Keys.ToList();
 
+        var search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim();
+        var searchMobile = EgyptianMobile.Normalize(search);
         var profiles = await uow.Repository<JobSeekerProfile>().ListAsync(
             p => profileIds.Contains(p.Id)
                 && (string.IsNullOrWhiteSpace(query.Name) || p.FullName.Contains(query.Name))
+                && (search == null
+                    || p.FullName.Contains(search)
+                    || p.NationalId.Contains(search)
+                    || p.MobileNumber.Contains(search)
+                    || (searchMobile != null && p.MobileNumber == searchMobile)
+                    || (p.Email != null && p.Email.Contains(search)))
                 && (string.IsNullOrWhiteSpace(query.City) || (p.City != null && p.City.Contains(query.City))),
             ct: ct);
 

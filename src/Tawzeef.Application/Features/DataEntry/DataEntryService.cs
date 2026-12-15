@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using Microsoft.AspNetCore.Identity;
 using Tawzeef.Application.Common;
 using Tawzeef.Application.Features.JobApplications;
@@ -54,7 +54,9 @@ public class DataEntryService(
         var office = await uow.Repository<EmploymentOffice>().FindAsync(o => o.Id == officeId && o.Status == OfficeStatus.Active, ct: ct);
         if (office is null) return ServiceResult<CreatedDataEntryWorkerDto>.Invalid("المكتب مش فعّال.");
 
-        var phoneNumber = dto.MobileNumber.Trim();
+        // 2026-12-15: Egyptian mobile only, stored as "01XXXXXXXXX" (EgyptianMobile).
+        var phoneNumber = EgyptianMobile.Normalize(dto.MobileNumber);
+        if (phoneNumber is null) return ServiceResult<CreatedDataEntryWorkerDto>.Invalid(EgyptianMobile.InvalidMessage);
         var nationalId = dto.NationalId.Trim();
         // Same uniqueness rules as self-registration (AuthService.RegisterJobSeekerAsync).
         if (await userManager.FindByNameAsync(phoneNumber) is not null

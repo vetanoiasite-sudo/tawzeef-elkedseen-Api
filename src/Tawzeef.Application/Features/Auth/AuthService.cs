@@ -1,4 +1,4 @@
-using System.Security.Cryptography;
+﻿using System.Security.Cryptography;
 using System.Text;
 using Microsoft.AspNetCore.Identity;
 using Tawzeef.Application.Common;
@@ -24,11 +24,18 @@ public class AuthService(
 {
     private const int OtpLifetimeMinutes = 5;
     private const int OtpTokenLifetimeMinutes = 15;
+    /// <summary>2026-12-15 (UX review, product owner): the sign-up wizard now resumes where it
+    /// left off for up to 24 hours (browser-side draft), and the job seeker's 6 steps alone often
+    /// took longer than 15 minutes — the last step then failed with "confirm your email first" and
+    /// there was no way back. The verified-email token for REGISTRATION lasts as long as the draft;
+    /// it is still single-use and tied to the one email (ConsumeEmailOtpTokenAsync). Other
+    /// purposes (password reset) keep the short lifetime.</summary>
+    private const int RegistrationOtpTokenLifetimeMinutes = 24 * 60;
     private const byte MaxOtpAttempts = 5;
 
     public async Task<ServiceResult> RequestOtpAsync(RequestOtpDto dto, CancellationToken ct = default)
     {
-        var phoneNumber = dto.PhoneNumber.Trim();
+        var phoneNumber = EgyptianMobile.Normalize(dto.PhoneNumber) ?? dto.PhoneNumber.Trim();
         var throttle = await CheckOtpThrottleAsync(o => o.PhoneNumber == phoneNumber, ct);
         if (throttle is not null) return ServiceResult.Invalid(throttle);
         var code = GenerateNumericCode(6);
@@ -69,7 +76,7 @@ public class AuthService(
 
     public async Task<ServiceResult<OtpVerifiedDto>> VerifyOtpAsync(VerifyOtpDto dto, CancellationToken ct = default)
     {
-        var phoneNumber = dto.PhoneNumber.Trim();
+        var phoneNumber = EgyptianMobile.Normalize(dto.PhoneNumber) ?? dto.PhoneNumber.Trim();
         var candidates = await uow.Repository<OtpVerification>().ListAsync(
             o => o.PhoneNumber == phoneNumber && o.Purpose == dto.Purpose && o.ConsumedAt == null && o.ExpiresAt > DateTime.UtcNow,
             ct: ct);
@@ -140,7 +147,8 @@ public class AuthService(
 
         otp.ConsumedAt = DateTime.UtcNow;
         otp.VerifiedToken = GenerateOpaqueToken();
-        otp.VerifiedTokenExpiresAt = DateTime.UtcNow.AddMinutes(OtpTokenLifetimeMinutes);
+        otp.VerifiedTokenExpiresAt = DateTime.UtcNow.AddMinutes(
+            dto.Purpose == OtpPurpose.Registration ? RegistrationOtpTokenLifetimeMinutes : OtpTokenLifetimeMinutes);
         uow.Repository<OtpVerification>().Update(otp);
         await uow.SaveChangesAsync(ct);
 
@@ -164,7 +172,8 @@ public class AuthService(
 
         if (!string.IsNullOrWhiteSpace(dto.MobileNumber))
         {
-            var phoneNumber = dto.MobileNumber.Trim();
+            // 2026-12-15: compared in the one stored form, so "+2010…" finds "010…".
+            var phoneNumber = EgyptianMobile.Normalize(dto.MobileNumber) ?? dto.MobileNumber.Trim();
             result.MobileNumberTaken = await userManager.FindByNameAsync(phoneNumber) is not null;
         }
 
@@ -241,7 +250,9 @@ public class AuthService(
 
     public async Task<ServiceResult<AuthResultDto>> RegisterJobSeekerAsync(RegisterJobSeekerDto dto, CancellationToken ct = default)
     {
-        var phoneNumber = dto.MobileNumber.Trim();
+        // 2026-12-15: Egyptian mobile only, stored as "01XXXXXXXXX" (EgyptianMobile).
+        var phoneNumber = EgyptianMobile.Normalize(dto.MobileNumber);
+        if (phoneNumber is null) return ServiceResult<AuthResultDto>.Invalid(EgyptianMobile.InvalidMessage);
 
         // No phone OTP step — removed 2026-11-23 (LoginDto's doc comment). Email OTP is required
         // instead, added the same day — ConsumeEmailOtpTokenAsync's doc comment. El-Kedseen
@@ -323,7 +334,9 @@ public class AuthService(
 
     public async Task<ServiceResult<AuthResultDto>> RegisterEmployerAsync(RegisterEmployerDto dto, CancellationToken ct = default)
     {
-        var phoneNumber = dto.MobileNumber.Trim();
+        // 2026-12-15: Egyptian mobile only, stored as "01XXXXXXXXX" (EgyptianMobile).
+        var phoneNumber = EgyptianMobile.Normalize(dto.MobileNumber);
+        if (phoneNumber is null) return ServiceResult<AuthResultDto>.Invalid(EgyptianMobile.InvalidMessage);
 
         // No OTP verification step here — removed 2026-11-23, temporary (LoginDto's doc comment).
         // El-Kedseen (2026-12-10): one office only — the company is attached to it automatically.
@@ -380,7 +393,7 @@ public class AuthService(
             BusinessType = businessType,
             Website = website,
             HiringContactName = dto.HiringContactName.Trim(),
-            HiringContactPhone = dto.HiringContactPhone.Trim(),
+            HiringContactPhone = EmployerContactRules.NormalizePhone(dto.HiringContactPhone),
             HiringContactEmail = string.IsNullOrWhiteSpace(dto.HiringContactEmail) ? null : dto.HiringContactEmail.Trim(),
         };
         await uow.Repository<Employer>().AddAsync(employer, ct);
@@ -421,7 +434,9 @@ public class AuthService(
     /// registered with immediately.</summary>
     public async Task<ServiceResult<AuthResultDto>> RegisterAdvertiserAsync(RegisterAdvertiserDto dto, CancellationToken ct = default)
     {
-        var phoneNumber = dto.MobileNumber.Trim();
+        // 2026-12-15: Egyptian mobile only, stored as "01XXXXXXXXX" (EgyptianMobile).
+        var phoneNumber = EgyptianMobile.Normalize(dto.MobileNumber);
+        if (phoneNumber is null) return ServiceResult<AuthResultDto>.Invalid(EgyptianMobile.InvalidMessage);
 
         // El-Kedseen (2026-12-10): one office only — the advertiser is attached to it automatically.
         var theOffice = await TheOffice.GetAsync(uow, ct);

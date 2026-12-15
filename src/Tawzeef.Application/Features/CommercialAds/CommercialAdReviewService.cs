@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Configuration;
+﻿using Microsoft.Extensions.Configuration;
 using Tawzeef.Application.Common;
 using Tawzeef.Application.Features.Notifications;
 using Tawzeef.Application.Features.Refunds;
@@ -24,10 +24,26 @@ public class CommercialAdReviewService(
         var pageIndex = Math.Max(query.PageIndex, 0);
         var pageSize = query.PageSize is > 0 and <= 100 ? query.PageSize : 20;
 
+        // Search: the ad's title, or the advertiser's name / email / mobile.
+        var search = OfficeListSearch.Clean(query.Search);
+        var searchAdvertiserIds = new List<Guid>();
+        if (search != null)
+        {
+            var userIds = await OfficeListSearch.MatchingUserIdsAsync(uow, search, ct);
+            searchAdvertiserIds = (await uow.Repository<Advertiser>().ListAsync(
+                    a => a.DisplayName.Contains(search)
+                        || (a.RepresentativeName != null && a.RepresentativeName.Contains(search))
+                        || (a.CompanyEmail != null && a.CompanyEmail.Contains(search))
+                        || userIds.Contains(a.UserId),
+                    ct: ct))
+                .Select(a => a.Id).ToList();
+        }
+
         var page = await uow.Repository<CommercialAd>().PageAsync(
             pageIndex,
             pageSize,
-            a => a.OfficeId == officeId && (!query.Status.HasValue || a.Status == query.Status.Value),
+            a => a.OfficeId == officeId && (!query.Status.HasValue || a.Status == query.Status.Value)
+                && (search == null || a.Title.Contains(search) || searchAdvertiserIds.Contains(a.AdvertiserId)),
             orderBy: a => a.CreationDate,
             descending: true,
             ct: ct);

@@ -1,4 +1,4 @@
-using Tawzeef.Application.Common;
+﻿using Tawzeef.Application.Common;
 using Tawzeef.Application.Features.Complaints;
 using Tawzeef.Application.Features.Notifications;
 using Tawzeef.Domain.Common;
@@ -15,9 +15,14 @@ public class SuggestionReviewService(IUnitOfWork uow, INotificationService notif
         var pageIndex = Math.Max(query.PageIndex, 0);
         var pageSize = query.PageSize is > 0 and <= 100 ? query.PageSize : 20;
 
+        // Search: the suggestion's text or who sent it.
+        var search = OfficeListSearch.Clean(query.Search);
+        var searchUserIds = search == null ? [] : await OfficeListSearch.MatchingUserIdsAsync(uow, search, ct);
+
         var page = await uow.Repository<Suggestion>().PageAsync(
             pageIndex, pageSize,
-            s => s.OfficeId == officeId && (!query.Status.HasValue || s.Status == query.Status.Value),
+            s => s.OfficeId == officeId && (!query.Status.HasValue || s.Status == query.Status.Value)
+                && (search == null || s.Content.Contains(search) || searchUserIds.Contains(s.SubmittedByUserId)),
             orderBy: s => s.CreationDate, descending: true, ct: ct);
 
         var senderNames = await SenderNameResolver.ResolveAsync(uow, page.Items.Select(s => s.SubmittedByUserId), ct);

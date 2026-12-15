@@ -1,4 +1,4 @@
-using Tawzeef.Application.Common;
+﻿using Tawzeef.Application.Common;
 using Tawzeef.Application.Features.Notifications;
 using Tawzeef.Domain.Common;
 using Tawzeef.Domain.Contracts;
@@ -6,6 +6,7 @@ using Tawzeef.Domain.Entities.Complaints;
 using Tawzeef.Domain.Entities.Employers;
 using Tawzeef.Domain.Entities.Offices;
 using Tawzeef.Domain.Enums;
+using Tawzeef.Domain.Identity;
 
 namespace Tawzeef.Application.Features.Employers;
 
@@ -55,9 +56,24 @@ public class EmployerReviewService(IUnitOfWork uow, IFileStorage fileStorage, IN
         var applicationsByEmployer = applications.ToDictionary(a => a.EmployerId);
         var employerIds = applicationsByEmployer.Keys.ToList();
 
+        var search = string.IsNullOrWhiteSpace(query.Search) ? null : query.Search.Trim();
+        var searchMobile = EgyptianMobile.Normalize(search);
+        // The representative's own mobile lives on the account (user name), not on Employer.
+        var phoneOwnerIds = searchMobile == null
+            ? []
+            : (await uow.Repository<ApplicationUser>().ListAsync(u => u.PhoneNumber == searchMobile, ct: ct)).Select(u => u.Id).ToList();
         var employers = await uow.Repository<Employer>().ListAsync(
             e => employerIds.Contains(e.Id)
                 && (string.IsNullOrWhiteSpace(query.DisplayName) || e.DisplayName.Contains(query.DisplayName))
+                && (search == null
+                    || e.DisplayName.Contains(search)
+                    || e.LegalName.Contains(search)
+                    || (e.RepresentativeName != null && e.RepresentativeName.Contains(search))
+                    || (e.HiringContactName != null && e.HiringContactName.Contains(search))
+                    || (e.CompanyEmail != null && e.CompanyEmail.Contains(search))
+                    || (e.HiringContactPhone != null && e.HiringContactPhone.Contains(search))
+                    || (searchMobile != null && e.HiringContactPhone == searchMobile)
+                    || phoneOwnerIds.Contains(e.UserId))
                 && (string.IsNullOrWhiteSpace(query.City) || (e.City != null && e.City.Contains(query.City))),
             ct: ct);
 
@@ -123,7 +139,7 @@ public class EmployerReviewService(IUnitOfWork uow, IFileStorage fileStorage, IN
         if (dto.BusinessType is { } newType) employer.BusinessType = newType;
         employer.Website = website;
         employer.HiringContactName = string.IsNullOrWhiteSpace(dto.HiringContactName) ? null : dto.HiringContactName.Trim();
-        employer.HiringContactPhone = string.IsNullOrWhiteSpace(dto.HiringContactPhone) ? null : dto.HiringContactPhone.Trim();
+        employer.HiringContactPhone = EmployerContactRules.NormalizePhone(dto.HiringContactPhone);
         employer.HiringContactEmail = string.IsNullOrWhiteSpace(dto.HiringContactEmail) ? null : dto.HiringContactEmail.Trim();
 
         // ...except when the office changes the business type so MORE documents become required

@@ -1,3 +1,4 @@
+﻿using Tawzeef.Application.Common;
 using System.ComponentModel.DataAnnotations;
 using Tawzeef.Domain.Enums;
 
@@ -61,6 +62,8 @@ public class ComplaintQueryDto
     public ComplaintStatus? Status { get; set; }
     public ComplaintValidityDecision? ValidityDecision { get; set; }
     public ComplaintSubjectType? SubjectType { get; set; }
+    /// <summary>2026-12-15 (UX review): the office list's search box — OfficeListSearch.</summary>
+    public string? Search { get; set; }
     public int PageIndex { get; set; }
     public int PageSize { get; set; } = 20;
 }

@@ -1,3 +1,4 @@
+﻿using Tawzeef.Application.Common;
 using System.ComponentModel.DataAnnotations;
 using Tawzeef.Domain.Enums;
 
@@ -8,6 +9,9 @@ public class EmployerReviewQueryDto
 {
     public EmployerVerificationStatus? VerificationStatus { get; set; }
     public string? DisplayName { get; set; }
+    /// <summary>2026-12-15 (UX review): one search box — company name (display or legal),
+    /// representative / recruitment officer name, email or mobile.</summary>
+    public string? Search { get; set; }
     public string? City { get; set; }
     public int PageIndex { get; set; }
     public int PageSize { get; set; } = 20;

@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Tawzeef.Application.Features.CommercialAdPackages;
 using Tawzeef.Application.Features.Refunds;
 using Tawzeef.Domain.Enums;
@@ -135,6 +135,8 @@ public class PublicCommercialAdDto
 public class CommercialAdQueryDto
 {
     public CommercialAdStatus? Status { get; set; }
+    /// <summary>2026-12-15 (UX review): the office list's search box — OfficeListSearch.</summary>
+    public string? Search { get; set; }
     public int PageIndex { get; set; }
     public int PageSize { get; set; } = 20;
 }

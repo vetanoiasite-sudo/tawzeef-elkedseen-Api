@@ -1,4 +1,4 @@
-using System.ComponentModel.DataAnnotations;
+﻿using System.ComponentModel.DataAnnotations;
 using Tawzeef.Domain.Enums;
 
 namespace Tawzeef.Application.Features.Suggestions;
@@ -33,6 +33,8 @@ public class SuggestionDto
 public class SuggestionQueryDto
 {
     public SuggestionStatus? Status { get; set; }
+    /// <summary>2026-12-15 (UX review): the office list's search box — OfficeListSearch.</summary>
+    public string? Search { get; set; }
     public int PageIndex { get; set; }
     public int PageSize { get; set; } = 20;
 }

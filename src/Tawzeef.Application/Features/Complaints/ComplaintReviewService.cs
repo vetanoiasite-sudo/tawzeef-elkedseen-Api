@@ -1,3 +1,5 @@
+﻿using Tawzeef.Domain.Entities.Employers;
+using Tawzeef.Domain.Entities.JobSeekers;
 using Tawzeef.Application.Common;
 using Tawzeef.Application.Features.Employers;
 using Tawzeef.Application.Features.JobSeekers;
@@ -23,10 +25,27 @@ public class ComplaintReviewService(
         var pageIndex = Math.Max(query.PageIndex, 0);
         var pageSize = query.PageSize is > 0 and <= 100 ? query.PageSize : 20;
 
+        // Search: the complaint's text, who sent it, or who it's about.
+        var search = OfficeListSearch.Clean(query.Search);
+        var searchUserIds = new List<Guid>();
+        var searchSubjectIds = new List<Guid>();
+        if (search != null)
+        {
+            searchUserIds = await OfficeListSearch.MatchingUserIdsAsync(uow, search, ct);
+            searchSubjectIds.AddRange((await uow.Repository<JobSeekerProfile>().ListAsync(
+                p => p.FullName.Contains(search) || searchUserIds.Contains(p.UserId), ct: ct)).Select(p => p.Id));
+            searchSubjectIds.AddRange((await uow.Repository<Employer>().ListAsync(
+                e => e.DisplayName.Contains(search) || e.LegalName.Contains(search) || searchUserIds.Contains(e.UserId), ct: ct)).Select(e => e.Id));
+        }
+
         var page = await uow.Repository<Complaint>().PageAsync(
             pageIndex,
             pageSize,
             c => c.OfficeId == officeId
+                && (search == null
+                    || c.ComplaintText.Contains(search)
+                    || searchUserIds.Contains(c.SubmittedByUserId)
+                    || searchSubjectIds.Contains(c.SubjectId))
                 && (!query.Status.HasValue || c.Status == query.Status.Value)
                 && (!query.ValidityDecision.HasValue || c.ValidityDecision == query.ValidityDecision.Value)
                 && (!query.SubjectType.HasValue || c.SubjectType == query.SubjectType.Value),
