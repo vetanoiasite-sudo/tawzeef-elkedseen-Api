@@ -11,7 +11,7 @@ public class CreateJobSeekerCourseDto
     [Required(ErrorMessage = "اسم الجهة المنظمة مطلوب."), MaxLength(200, ErrorMessage = "اسم الجهة طويل أكتر من اللازم.")]
     public string Institution { get; set; } = string.Empty;
 
-    [MaxLength(2000, ErrorMessage = "وصف ما تم تعلمه طويل أكتر من اللازم.")]
+    [MaxLength(2000, ErrorMessage = "وصف اللي اتعلمته طويل أكتر من اللازم.")]
     public string? WhatLearned { get; set; }
 
     public JobSeekerCourseKind Kind { get; set; } = JobSeekerCourseKind.Training;

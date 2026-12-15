@@ -18,7 +18,7 @@ public class CreateCommercialAdDto
     [Required(ErrorMessage = "عنوان الإعلان مطلوب."), MaxLength(200, ErrorMessage = "عنوان الإعلان طويل أكتر من اللازم.")]
     public string Title { get; set; } = string.Empty;
 
-    [MaxLength(2000, ErrorMessage = "الرابط طويل أكتر من اللازم."), Url(ErrorMessage = "الرابط ده غير صالح.")]
+    [MaxLength(2000, ErrorMessage = "الرابط طويل أكتر من اللازم."), Url(ErrorMessage = "الرابط ده مش صحيح.")]
     public string? ClickThroughUrl { get; set; }
 }
 
@@ -33,7 +33,7 @@ public class UpdateCommercialAdDto
     [Required(ErrorMessage = "عنوان الإعلان مطلوب."), MaxLength(200, ErrorMessage = "عنوان الإعلان طويل أكتر من اللازم.")]
     public string Title { get; set; } = string.Empty;
 
-    [MaxLength(2000, ErrorMessage = "الرابط طويل أكتر من اللازم."), Url(ErrorMessage = "الرابط ده غير صالح.")]
+    [MaxLength(2000, ErrorMessage = "الرابط طويل أكتر من اللازم."), Url(ErrorMessage = "الرابط ده مش صحيح.")]
     public string? ClickThroughUrl { get; set; }
 }
 
@@ -123,6 +123,13 @@ public class CommercialAdDto
     /// and frozen from then on even if the office later edits/deactivates the package (same
     /// snapshot principle as JobAdvertisement.CvViewLimit).</summary>
     public int? PlacementLevel { get; set; }
+
+    /// <summary>Office view only (2026-12-15): the image's size, read from the stored file, so the
+    /// reviewer sees a warning on an image below the 800×250 minimum (ImageDimensions). Images
+    /// uploaded before the minimum existed may be smaller. Null when the size can't be read.</summary>
+    public int? ImageWidth { get; set; }
+    public int? ImageHeight { get; set; }
+    public bool ImageTooSmall { get; set; }
 }
 
 public class PublicCommercialAdDto

@@ -89,7 +89,7 @@ public class ComplaintReviewService(
         Guid officeId, Guid reviewerId, Guid id, ComplaintValidityDecision validityDecision, CancellationToken ct = default)
     {
         if (validityDecision == ComplaintValidityDecision.Pending)
-            return ServiceResult<ComplaintDto>.Invalid("قرار الفرز لازم يكون إما صحيحة أو غير صحيحة.");
+            return ServiceResult<ComplaintDto>.Invalid("قرار الفرز لازم يكون يا صحيحة يا مش صحيحة.");
 
         var complaint = await uow.Repository<Complaint>().FindAsync(c => c.Id == id && c.OfficeId == officeId, ct: ct);
         if (complaint is null) return ServiceResult<ComplaintDto>.NotFound("الشكوى دي مش موجودة.");
@@ -120,7 +120,7 @@ public class ComplaintReviewService(
                 var subjectNameForAlert = await ComplaintSubjectResolver.ResolveOneNameAsync(uow, complaint.SubjectType, complaint.SubjectId, ct);
                 await notificationService.CreateForOfficeAdminsAsync(
                     officeId, "Complaint.ThresholdReached",
-                    $"وصلت الشكاوى الصحيحة ضد \"{subjectNameForAlert}\" إلى 3 — يحتاج قرار من إدارة المكتب.",
+                    $"الشكاوى الصحيحة ضد \"{subjectNameForAlert}\" وصلت 3 — محتاج قرار من إدارة المكتب.",
                     complaint.SubjectType.ToString(), complaint.SubjectId, ct);
             }
         }
@@ -135,7 +135,7 @@ public class ComplaintReviewService(
         Guid officeId, Guid reviewerId, Guid id, ComplaintStatus outcome, string resolutionNotes, CancellationToken ct = default)
     {
         if (outcome is not (ComplaintStatus.Resolved or ComplaintStatus.Rejected))
-            return ServiceResult<ComplaintDto>.Invalid("النتيجة لازم تكون إما تم حلها أو مرفوضة.");
+            return ServiceResult<ComplaintDto>.Invalid("النتيجة لازم تكون يا اتحلّت يا اترفضت.");
 
         var complaint = await uow.Repository<Complaint>().FindAsync(c => c.Id == id && c.OfficeId == officeId, ct: ct);
         if (complaint is null) return ServiceResult<ComplaintDto>.NotFound("الشكوى دي مش موجودة.");
@@ -160,8 +160,8 @@ public class ComplaintReviewService(
             officeId, complaint.SubmittedByUserId,
             outcome == ComplaintStatus.Resolved ? "Complaint.Resolved" : "Complaint.Rejected",
             outcome == ComplaintStatus.Resolved
-                ? $"تمت مراجعة شكواك واتخاذ الإجراء اللازم بشأنها: {complaint.ResolutionNotes}"
-                : $"تمت مراجعة شكواك ولم تثبت صحتها: {complaint.ResolutionNotes}",
+                ? $"شكوتك اتراجعت واتاخد فيها الإجراء اللازم: {complaint.ResolutionNotes}"
+                : $"شكوتك اتراجعت وطلعت مش صحيحة: {complaint.ResolutionNotes}",
             nameof(Complaint), complaint.Id, ct);
 
         await uow.SaveChangesAsync(ct);
@@ -182,7 +182,7 @@ public class ComplaintReviewService(
         // BUSINESS_REQUIREMENTS.md §11.5 step 3/RBAC_PERMISSIONS.md §0 item 5: only a
         // confirmed-valid complaint may lead to an enforcement decision.
         if (complaint.ValidityDecision != ComplaintValidityDecision.Valid)
-            return ServiceResult<DecideResultDto>.Invalid("القرار التأديبي بيتاخد بس لو تم تأكيد إن الشكوى صحيحة.");
+            return ServiceResult<DecideResultDto>.Invalid("القرار التأديبي بيتاخد بس لو اتأكد إن الشكوى صحيحة.");
 
         // Reuses JobSeekerReviewService.Suspend/ReinstateAsync and EmployerReviewService.Stop/
         // ResumeCooperationAsync exactly — those are where the real status transition happens and
@@ -196,7 +196,7 @@ public class ComplaintReviewService(
             {
                 OfficeDecisionType.Suspend => await jobSeekerReviewService.SuspendAsync(officeId, reviewerId, complaint.SubjectId, reason, ct),
                 OfficeDecisionType.Reinstate => await jobSeekerReviewService.ReinstateAsync(officeId, reviewerId, complaint.SubjectId, reason, ct),
-                _ => ServiceResult<JobSeekerProfileDto>.Invalid("نوع القرار ده مش ينطبق على باحث عن عمل."),
+                _ => ServiceResult<JobSeekerProfileDto>.Invalid("نوع القرار ده مبينطبقش على باحث عن عمل."),
             };
             if (!result.IsSuccess) return PropagateError<JobSeekerProfileDto>(result);
             return ServiceResult<DecideResultDto>.Success(new DecideResultDto
@@ -212,7 +212,7 @@ public class ComplaintReviewService(
             {
                 OfficeDecisionType.StopCooperation => await employerReviewService.StopCooperationAsync(officeId, reviewerId, complaint.SubjectId, reason, ct),
                 OfficeDecisionType.ResumeCooperation => await employerReviewService.ResumeCooperationAsync(officeId, reviewerId, complaint.SubjectId, reason, ct),
-                _ => ServiceResult<EmployerProfileDto>.Invalid("نوع القرار ده مش ينطبق على صاحب عمل."),
+                _ => ServiceResult<EmployerProfileDto>.Invalid("نوع القرار ده مبينطبقش على صاحب عمل."),
             };
             if (!result.IsSuccess) return PropagateError<EmployerProfileDto>(result);
             return ServiceResult<DecideResultDto>.Success(new DecideResultDto

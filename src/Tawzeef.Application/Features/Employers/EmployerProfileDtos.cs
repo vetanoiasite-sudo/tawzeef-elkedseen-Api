@@ -112,7 +112,7 @@ public class UpdateEmployerProfileDto
     [MaxLength(100, ErrorMessage = "اسم المدينة طويل أكتر من اللازم.")]
     public string? City { get; set; }
 
-    [MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده غير صالح.")]
+    [MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده مش صحيح.")]
     public string? CompanyEmail { get; set; }
 
     [MaxLength(30, ErrorMessage = "رقم التليفون طويل أكتر من اللازم.")]
@@ -136,6 +136,6 @@ public class UpdateEmployerProfileDto
     [MaxLength(30, ErrorMessage = "رقم مسئول التوظيف طويل أكتر من اللازم.")]
     public string? HiringContactPhone { get; set; }
 
-    [MaxLength(200, ErrorMessage = "إيميل مسئول التوظيف طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "إيميل مسئول التوظيف غير صالح.")]
+    [MaxLength(200, ErrorMessage = "إيميل مسئول التوظيف طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "إيميل مسئول التوظيف مش صحيح.")]
     public string? HiringContactEmail { get; set; }
 }

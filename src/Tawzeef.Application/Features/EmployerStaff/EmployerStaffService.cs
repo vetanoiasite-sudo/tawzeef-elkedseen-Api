@@ -114,10 +114,10 @@ public class EmployerStaffService(
 
         var configured = (configuration["App:FrontendBaseUrl"] ?? string.Empty).Trim();
         var baseUrl = (string.IsNullOrEmpty(configured) ? requestOrigin ?? string.Empty : configured).TrimEnd('/');
-        await emailSender.SendAsync(email, "تمت دعوتك للانضمام إلى توظيف",
+        await emailSender.SendAsync(email, "دعوة للانضمام لتوظيف",
             $"\"{employer.DisplayName}\" دعتك كموظف على حساب الشركة في منصة توظيف.\n\n" +
-            $"لإكمال حسابك وتحديد كلمة المرور الخاصة بك، افتح الرابط التالي:\n{baseUrl}/accept-employer-invite?token={invite.InviteToken}\n\n" +
-            $"هذا الرابط صالح لمدة {InviteValidDays} أيام.", ct);
+            $"عشان تكمّل حسابك وتختار كلمة المرور، افتح الرابط ده:\n{baseUrl}/accept-employer-invite?token={invite.InviteToken}\n\n" +
+            $"الرابط ده شغال لمدة {InviteValidDays} أيام.", ct);
         return ServiceResult.Success();
     }
 
@@ -188,11 +188,11 @@ public class EmployerStaffService(
     {
         var invite = await uow.Repository<EmployerStaffInvite>().FindAsync(
             i => i.InviteToken == dto.InviteToken && i.AcceptedAt == null && i.CancelledAt == null, ct: ct);
-        if (invite is null) return ServiceResult<AuthResultDto>.NotFound("دعوة غير صالحة أو تم قبولها بالفعل.");
+        if (invite is null) return ServiceResult<AuthResultDto>.NotFound("الدعوة دي مش صحيحة أو اتقبلت قبل كده.");
         if (invite.ExpiresAt < DateTime.UtcNow)
-            return ServiceResult<AuthResultDto>.Invalid("انتهت صلاحية رابط الدعوة — اطلب من صاحب الشركة دعوة جديدة.");
+            return ServiceResult<AuthResultDto>.Invalid("رابط الدعوة صلاحيته خلصت — اطلب من صاحب الشركة دعوة جديدة.");
         if (await userManager.FindByEmailAsync(invite.Email) is not null)
-            return ServiceResult<AuthResultDto>.Conflict("هذا البريد الإلكتروني مسجل بالفعل.");
+            return ServiceResult<AuthResultDto>.Conflict("البريد الإلكتروني ده متسجل قبل كده.");
 
         var employer = await uow.Repository<Employer>().FindAsync(e => e.Id == invite.EmployerId, ct: ct);
         if (employer is null) return ServiceResult<AuthResultDto>.NotFound("الشركة دي مش موجودة.");

@@ -39,7 +39,7 @@ public class RecordOfficeCoursePaymentDto
     [MaxLength(30, ErrorMessage = "رقم التليفون طويل أكتر من اللازم.")]
     public string? PayerPhone { get; set; }
 
-    [Range(0.01, 1_000_000, ErrorMessage = "المبلغ غير صحيح.")]
+    [Range(0.01, 1_000_000, ErrorMessage = "المبلغ مش صحيح.")]
     public decimal Amount { get; set; }
 
     public bool IsRefund { get; set; }

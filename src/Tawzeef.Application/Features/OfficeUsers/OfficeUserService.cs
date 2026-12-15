@@ -104,10 +104,10 @@ public class OfficeUserService(
         var officeName = office.ArName ?? office.Name;
         await emailSender.SendAsync(
             email,
-            "تمت دعوتك للانضمام إلى توظيف",
-            $"تم دعوتك كـ \"{roleLabel}\" في \"{officeName}\" على منصة توظيف.\n\n" +
-            $"لإكمال حسابك وتحديد كلمة المرور الخاصة بك، افتح الرابط التالي:\n{acceptLink}\n\n" +
-            $"هذا الرابط صالح لمدة {InviteValidDays} أيام.",
+            "دعوة للانضمام لتوظيف",
+            $"اتدعيت كـ \"{roleLabel}\" في \"{officeName}\" على منصة توظيف.\n\n" +
+            $"عشان تكمّل حسابك وتختار كلمة المرور، افتح الرابط ده:\n{acceptLink}\n\n" +
+            $"الرابط ده شغال لمدة {InviteValidDays} أيام.",
             ct);
 
         return ServiceResult.Success();

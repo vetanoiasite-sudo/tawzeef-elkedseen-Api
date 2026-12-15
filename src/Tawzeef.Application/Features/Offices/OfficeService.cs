@@ -67,7 +67,7 @@ public class OfficeService(IUnitOfWork uow, IFileStorage fileStorage, IConfigura
 
         var maxSizeBytes = configuration.GetValue<long?>("Uploads:MaxFileSizeBytes") ?? DefaultMaxFileSizeBytes;
         if (fileSizeBytes <= 0 || fileSizeBytes > maxSizeBytes)
-            return ServiceResult<OfficeDto>.Invalid($"حجم الملف كبير جدًا — الحد الأقصى {maxSizeBytes / (1024 * 1024)} ميجابايت.");
+            return ServiceResult<OfficeDto>.Invalid($"حجم الملف كبير أوي — الحد الأقصى {maxSizeBytes / (1024 * 1024)} ميجابايت.");
 
         var previousStorageKey = office.LogoStorageKey;
 
@@ -104,7 +104,7 @@ public class OfficeService(IUnitOfWork uow, IFileStorage fileStorage, IConfigura
             return ServiceResult<OfficeWorkingHoursDto>.Forbidden("مدير الخدمة بس هو اللي يقدر يغيّر مواعيد العمل.");
 
         if (!OfficeWorkingHours.IsValid(dto.StartHour, dto.EndHour))
-            return ServiceResult<OfficeWorkingHoursDto>.Invalid("مواعيد العمل غير صحيحة — لازم ساعة البداية تكون قبل ساعة النهاية.");
+            return ServiceResult<OfficeWorkingHoursDto>.Invalid("مواعيد العمل مش صحيحة — لازم ساعة البداية تكون قبل ساعة النهاية.");
 
         var office = await uow.Repository<EmploymentOffice>().GetByIdAsync(officeId, ct);
         if (office is null) return ServiceResult<OfficeWorkingHoursDto>.NotFound("المكتب ده مش موجود.");

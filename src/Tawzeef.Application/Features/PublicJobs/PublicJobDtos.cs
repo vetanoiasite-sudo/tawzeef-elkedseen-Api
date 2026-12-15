@@ -115,7 +115,7 @@ public class JobDetailsDto
     public string OfficeName { get; set; } = string.Empty;
     public DateTime? PublishedAt { get; set; }
     public DateTime? ExpiresAt { get; set; }
-    public string ContactNote { get; set; } = "التواصل يتم من خلال مكتب التوظيف فقط.";
+    public string ContactNote { get; set; } = "التواصل بيكون من خلال مكتب التوظيف بس.";
     /// <summary>Confirmed 2026-12-01: the requesting job seeker's own active (non-withdrawn)
     /// application id for this ad, when one exists — null for an anonymous caller, an employer
     /// viewing their own ad preview, or a job seeker who hasn't applied (or withdrew). Lets the

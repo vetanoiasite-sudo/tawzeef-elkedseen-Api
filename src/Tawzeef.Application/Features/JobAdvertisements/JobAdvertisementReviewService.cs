@@ -265,7 +265,7 @@ public class JobAdvertisementReviewService(
         var office = await uow.Repository<EmploymentOffice>().FindAsync(o => o.Id == officeId, ct: ct);
         var paymentContactSuffix = string.IsNullOrWhiteSpace(office?.PaymentContactPhone)
             ? string.Empty
-            : $" برجاء سداد مستحقات الإعلان من خلال التواصل مع {office.PaymentContactPhone}.";
+            : $" من فضلك ادفع مستحقات الإعلان عن طريق التواصل مع {office.PaymentContactPhone}.";
 
         var isPaid = await uow.Repository<AdvertisementPayment>().AnyAsync(
             p => p.JobAdvertisementId == ad.Id && p.PaymentStatus == PaymentStatus.Paid, ct);
@@ -274,7 +274,7 @@ public class JobAdvertisementReviewService(
             : string.Empty;
         await NotifyEmployerAsync(
             ad, "JobAdvertisement.Approved",
-            $"تم نشر إعلانك \"{ad.Title}\" — الباحثين عن عمل يقدروا يقدّموا عليه دلوقتي. أكّد السداد عشان تقدر تشوف بيانات المتقدمين.{deadlineNote}{paymentContactSuffix}", ct);
+            $"إعلانك \"{ad.Title}\" اتنشر — الباحثين عن عمل يقدروا يقدّموا عليه دلوقتي. أكّد السداد عشان تقدر تشوف بيانات المتقدمين.{deadlineNote}{paymentContactSuffix}", ct);
         await NotifyMatchingJobSeekersAsync(ad, ct);
 
         await uow.SaveChangesAsync(ct);
@@ -294,7 +294,7 @@ public class JobAdvertisementReviewService(
         uow.Repository<JobAdvertisement>().Update(ad);
 
         // WORKFLOWS_AND_STATE_MACHINES.md §5 transition table: "Notification -> Employer".
-        await NotifyEmployerAsync(ad, "JobAdvertisement.Rejected", $"تم رفض إعلان \"{ad.Title}\" — السبب: {ad.RejectionReason}", ct);
+        await NotifyEmployerAsync(ad, "JobAdvertisement.Rejected", $"إعلان \"{ad.Title}\" اترفض — السبب: {ad.RejectionReason}", ct);
 
         await uow.SaveChangesAsync(ct);
 
@@ -411,14 +411,14 @@ public class JobAdvertisementReviewService(
         // office deactivating it later shouldn't block them getting what they already agreed to pay
         // for (same reasoning as the commercial-ads feature's own ConfirmPaymentAsync).
         var package = await LoadPackageAsync(ad.JobAdvertisementPackageId, ct);
-        if (package is null) return ServiceResult<JobAdvertisementDto>.NotFound("الباقة غير موجودة.");
+        if (package is null) return ServiceResult<JobAdvertisementDto>.NotFound("الباقة دي مش موجودة.");
 
         if (!ReceiptAllowedMimeTypes.Contains(receiptContentType, StringComparer.OrdinalIgnoreCase))
-            return ServiceResult<JobAdvertisementDto>.Invalid("نوع الملف غير مدعوم — يُسمح فقط بـ PDF وJPG وPNG.");
+            return ServiceResult<JobAdvertisementDto>.Invalid("نوع الملف ده مش مدعوم — مسموح بس بـ PDF وJPG وPNG.");
 
         var maxSizeBytes = configuration.GetValue<long?>("Uploads:MaxFileSizeBytes") ?? DefaultMaxFileSizeBytes;
         if (receiptFileSizeBytes <= 0 || receiptFileSizeBytes > maxSizeBytes)
-            return ServiceResult<JobAdvertisementDto>.Invalid($"حجم الملف كبير جدًا — الحد الأقصى {maxSizeBytes / (1024 * 1024)} ميجابايت.");
+            return ServiceResult<JobAdvertisementDto>.Invalid($"حجم الملف كبير أوي — الحد الأقصى {maxSizeBytes / (1024 * 1024)} ميجابايت.");
 
         var receiptStorageKey = await fileStorage.SaveAsync(receiptContent, receiptFileName, receiptContentType, ct);
 
@@ -469,8 +469,8 @@ public class JobAdvertisementReviewService(
         await NotifyEmployerAsync(
             ad, "JobAdvertisement.Published",
             restarted
-                ? $"تم تأكيد سداد إعلانك \"{ad.Title}\" — رجع يتنشر للباحثين، وبيانات المتقدمين بقت متاحة لك دلوقتي."
-                : $"تم تأكيد سداد إعلانك \"{ad.Title}\" — بيانات المتقدمين بقت متاحة لك دلوقتي.",
+                ? $"المكتب أكّد سداد إعلانك \"{ad.Title}\" — رجع يتنشر للباحثين، وبيانات المتقدمين بقت متاحة لك دلوقتي."
+                : $"المكتب أكّد سداد إعلانك \"{ad.Title}\" — بيانات المتقدمين بقت متاحة لك دلوقتي.",
             ct);
 
         await uow.SaveChangesAsync(ct);

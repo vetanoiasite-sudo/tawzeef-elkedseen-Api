@@ -107,7 +107,7 @@ public class JobAdvertisementService(IUnitOfWork uow, INotificationService notif
         var officeApplication = await uow.Repository<EmployerOfficeApplication>().FindAsync(
             a => a.EmployerId == employer.Id && a.OfficeId == officeId, ct: ct);
         if (officeApplication is null)
-            return ServiceResult<JobAdvertisementDto>.Forbidden("أكمل ملف الشركة وابعته للمكتب الأول قبل ما تنزل إعلانات وظائف.");
+            return ServiceResult<JobAdvertisementDto>.Forbidden("كمّل ملف الشركة وابعته للمكتب الأول قبل ما تنزل إعلانات وظايف.");
         // Confirmed 2026-12-03 (WORKFLOWS §4 / TC-EMP-03): while the office has stopped cooperation,
         // creating ads there is denied outright — the employer used to find out only at submit.
         if (officeApplication.CooperationStatus != EmployerCooperationStatus.Active)
@@ -120,8 +120,8 @@ public class JobAdvertisementService(IUnitOfWork uow, INotificationService notif
         // office at payment-confirm time (JobAdvertisement.JobAdvertisementPackageId's doc comment).
         var package = await uow.Repository<JobAdvertisementPackage>().FindAsync(
             p => p.Id == dto.JobAdvertisementPackageId && p.OfficeId == officeId, ct: ct);
-        if (package is null) return ServiceResult<JobAdvertisementDto>.NotFound("الباقة غير موجودة.");
-        if (!package.IsActive) return ServiceResult<JobAdvertisementDto>.Invalid("هذه الباقة متوقفة ولا يمكن استخدامها حاليًا.");
+        if (package is null) return ServiceResult<JobAdvertisementDto>.NotFound("الباقة دي مش موجودة.");
+        if (!package.IsActive) return ServiceResult<JobAdvertisementDto>.Invalid("الباقة دي متوقفة ومينفعش تستخدمها دلوقتي.");
 
         var ad = new JobAdvertisement { Id = Guid.NewGuid(), OfficeId = officeId, EmployerId = employer.Id }.ApplyFrom(dto);
         ad.SnapshotPackage(package); // the price this ad keeps, whatever the office changes later
@@ -156,10 +156,10 @@ public class JobAdvertisementService(IUnitOfWork uow, INotificationService notif
 
         var package = await uow.Repository<JobAdvertisementPackage>().FindAsync(
             p => p.Id == dto.JobAdvertisementPackageId && p.OfficeId == ad.OfficeId, ct: ct);
-        if (package is null) return ServiceResult<JobAdvertisementDto>.NotFound("الباقة غير موجودة.");
+        if (package is null) return ServiceResult<JobAdvertisementDto>.NotFound("الباقة دي مش موجودة.");
         // An unchanged package stays usable even if the office deactivated it since.
         if (packageChanged && !package.IsActive)
-            return ServiceResult<JobAdvertisementDto>.Invalid("هذه الباقة متوقفة ولا يمكن استخدامها حاليًا.");
+            return ServiceResult<JobAdvertisementDto>.Invalid("الباقة دي متوقفة ومينفعش تستخدمها دلوقتي.");
 
         ad.ApplyFrom(dto);
         // A different package takes that package's CURRENT terms; keeping the same package keeps the
@@ -176,7 +176,7 @@ public class JobAdvertisementService(IUnitOfWork uow, INotificationService notif
             ad.Status = JobAdvertisementStatus.UnderReview;
             await notificationService.CreateForOfficeMembersWithPermissionAsync(
                 ad.OfficeId, ["jobadvertisements.approve"], "JobAdvertisement.ReSubmitted",
-                $"تم تعديل إعلان منشور \"{ad.Title}\" — محتاج مراجعة تاني.", nameof(JobAdvertisement), ad.Id, ct);
+                $"إعلان منشور \"{ad.Title}\" اتعدّل — محتاج مراجعة تاني.", nameof(JobAdvertisement), ad.Id, ct);
         }
         else if (ad.Status == JobAdvertisementStatus.Rejected)
         {
@@ -220,7 +220,7 @@ public class JobAdvertisementService(IUnitOfWork uow, INotificationService notif
 
         await notificationService.CreateForOfficeMembersWithPermissionAsync(
             ad.OfficeId, ["jobadvertisements.approve"], "JobAdvertisement.Submitted",
-            $"إعلان وظيفي جديد قُدّم للمراجعة: \"{ad.Title}\".", nameof(JobAdvertisement), ad.Id, ct);
+            $"إعلان وظيفي جديد اتبعت للمراجعة: \"{ad.Title}\".", nameof(JobAdvertisement), ad.Id, ct);
 
         await uow.SaveChangesAsync(ct);
 

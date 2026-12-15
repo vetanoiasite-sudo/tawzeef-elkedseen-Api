@@ -130,7 +130,7 @@ public class EmployerReviewService(IUnitOfWork uow, IFileStorage fileStorage, IN
         // the office may not know it (only the employer's own form requires it).
         var (website, websiteError) = EmployerContactRules.NormalizeWebsite(dto.Website);
         var validationError = websiteError ?? EmployerContactRules.ValidatePhoneIfPresent(dto.HiringContactPhone);
-        if (dto.BusinessType is { } requestedType && !Enum.IsDefined(requestedType)) validationError ??= "نوع النشاط غير صالح.";
+        if (dto.BusinessType is { } requestedType && !Enum.IsDefined(requestedType)) validationError ??= "نوع النشاط مش صحيح.";
         if (validationError is not null) return ServiceResult<EmployerProfileDto>.Invalid(validationError);
 
         // Same field set as EmployerProfileService.UpdateMyProfileAsync — deliberately no
@@ -206,7 +206,7 @@ public class EmployerReviewService(IUnitOfWork uow, IFileStorage fileStorage, IN
         {
             await notificationService.CreateAsync(
                 officeId, employer.UserId, "EmployerDocument.Approved",
-                $"تمت الموافقة على مستند \"{DocumentTypeLabel(document.DocumentType)}\" في ملف شركتك.",
+                $"مستند \"{DocumentTypeLabel(document.DocumentType)}\" في ملف شركتك اتوافق عليه.",
                 nameof(EmployerDocument), document.Id, ct);
         }
 
@@ -235,7 +235,7 @@ public class EmployerReviewService(IUnitOfWork uow, IFileStorage fileStorage, IN
 
                 await notificationService.CreateAsync(
                     officeId, employer.UserId, "EmployerProfile.Approved",
-                    "تمت الموافقة على ملف شركتك بالكامل في هذا المكتب.",
+                    "ملف شركتك اتوافق عليه بالكامل في المكتب ده.",
                     nameof(Employer), employer.Id, ct);
             }
         }
@@ -265,7 +265,7 @@ public class EmployerReviewService(IUnitOfWork uow, IFileStorage fileStorage, IN
         {
             await notificationService.CreateAsync(
                 officeId, employer.UserId, "EmployerDocument.Rejected",
-                $"تم رفض مستند \"{DocumentTypeLabel(document.DocumentType)}\" — السبب: {reason.Trim()}",
+                $"مستند \"{DocumentTypeLabel(document.DocumentType)}\" اترفض — السبب: {reason.Trim()}",
                 nameof(EmployerDocument), document.Id, ct);
         }
 
@@ -281,7 +281,7 @@ public class EmployerReviewService(IUnitOfWork uow, IFileStorage fileStorage, IN
         var (employer, application, error) = await LoadReviewableEmployerWithApplicationAsync(officeId, employerId, ct);
         if (error is not null) return ServiceResult<EmployerProfileDto>.NotFound(error);
         if (application!.VerificationStatus != EmployerVerificationStatus.UnderReview)
-            return ServiceResult<EmployerProfileDto>.Conflict("ملف الشركة ليس قيد المراجعة.");
+            return ServiceResult<EmployerProfileDto>.Conflict("ملف الشركة مش تحت المراجعة.");
 
         var documents = await uow.Repository<EmployerDocument>().ListAsync(d => d.EmployerId == employer!.Id && d.IsActive, ct: ct);
 
@@ -294,7 +294,7 @@ public class EmployerReviewService(IUnitOfWork uow, IFileStorage fileStorage, IN
         var notReady = EmployerRequiredDocuments.For(employer!.BusinessType).Where(t => !approvedTypes.Contains(t)).ToList();
         if (notReady.Count > 0)
             return ServiceResult<EmployerProfileDto>.Invalid(
-                $"يجب الموافقة على كل المستندات المطلوبة أولًا — لم تتم الموافقة على: {string.Join("، ", notReady.Select(EmployerRequiredDocuments.Label))}.");
+                $"لازم توافق على كل المستندات المطلوبة الأول — لسه متوافقش على: {string.Join("، ", notReady.Select(EmployerRequiredDocuments.Label))}.");
 
         application.VerificationStatus = EmployerVerificationStatus.Approved;
         application.ApprovedBy = reviewerId;
@@ -304,7 +304,7 @@ public class EmployerReviewService(IUnitOfWork uow, IFileStorage fileStorage, IN
 
         await notificationService.CreateAsync(
             officeId, employer!.UserId, "EmployerProfile.Approved",
-            "تمت الموافقة على ملف شركتك بالكامل في هذا المكتب.",
+            "ملف شركتك اتوافق عليه بالكامل في المكتب ده.",
             nameof(Employer), employer.Id, ct);
 
         await uow.SaveChangesAsync(ct);
@@ -318,7 +318,7 @@ public class EmployerReviewService(IUnitOfWork uow, IFileStorage fileStorage, IN
         var (employer, application, error) = await LoadReviewableEmployerWithApplicationAsync(officeId, employerId, ct);
         if (error is not null) return ServiceResult<EmployerProfileDto>.NotFound(error);
         if (application!.VerificationStatus != EmployerVerificationStatus.UnderReview)
-            return ServiceResult<EmployerProfileDto>.Conflict("ملف الشركة ليس قيد المراجعة.");
+            return ServiceResult<EmployerProfileDto>.Conflict("ملف الشركة مش تحت المراجعة.");
 
         application.VerificationStatus = EmployerVerificationStatus.Rejected;
         application.RejectionReason = reason.Trim();
@@ -326,7 +326,7 @@ public class EmployerReviewService(IUnitOfWork uow, IFileStorage fileStorage, IN
 
         await notificationService.CreateAsync(
             officeId, employer!.UserId, "EmployerProfile.Rejected",
-            $"تم رفض ملف شركتك — السبب: {application.RejectionReason}",
+            $"ملف شركتك اترفض — السبب: {application.RejectionReason}",
             nameof(Employer), employer.Id, ct);
 
         await uow.SaveChangesAsync(ct);
@@ -363,7 +363,7 @@ public class EmployerReviewService(IUnitOfWork uow, IFileStorage fileStorage, IN
 
         await notificationService.CreateAsync(
             officeId, employer.UserId, "EmployerCooperation.Stopped",
-            $"تم إيقاف التعاون بينك وبين المكتب — السبب: {application.CooperationStoppedReason}",
+            $"المكتب وقّف التعاون معاك — السبب: {application.CooperationStoppedReason}",
             nameof(Employer), employer.Id, ct);
 
         await uow.SaveChangesAsync(ct);
@@ -380,7 +380,7 @@ public class EmployerReviewService(IUnitOfWork uow, IFileStorage fileStorage, IN
 
         // WORKFLOWS_AND_STATE_MACHINES.md §4: Stopped -> Active only.
         if (application!.CooperationStatus != EmployerCooperationStatus.Stopped)
-            return ServiceResult<EmployerProfileDto>.Conflict("التعاون غير متوقف حاليًا.");
+            return ServiceResult<EmployerProfileDto>.Conflict("التعاون مش متوقف دلوقتي.");
 
         application.CooperationStatus = EmployerCooperationStatus.Active;
         application.CooperationStoppedAt = null;
@@ -400,7 +400,7 @@ public class EmployerReviewService(IUnitOfWork uow, IFileStorage fileStorage, IN
 
         await notificationService.CreateAsync(
             officeId, employer.UserId, "EmployerCooperation.Resumed",
-            "تم استئناف التعاون بينك وبين المكتب.", nameof(Employer), employer.Id, ct);
+            "التعاون بينك وبين المكتب رجع تاني.", nameof(Employer), employer.Id, ct);
 
         await uow.SaveChangesAsync(ct);
 
@@ -442,20 +442,20 @@ public class EmployerReviewService(IUnitOfWork uow, IFileStorage fileStorage, IN
         Guid officeId, Guid employerId, CancellationToken ct)
     {
         var application = await uow.Repository<EmployerOfficeApplication>().FindAsync(a => a.EmployerId == employerId && a.OfficeId == officeId, ct: ct);
-        if (application is null) return (null, null, "صاحب العمل غير موجود.");
+        if (application is null) return (null, null, "صاحب العمل ده مش موجود.");
 
         var employer = await uow.Repository<Employer>().FindAsync(e => e.Id == employerId, ct: ct);
-        return employer is null ? (null, null, "صاحب العمل غير موجود.") : (employer, application, null);
+        return employer is null ? (null, null, "صاحب العمل ده مش موجود.") : (employer, application, null);
     }
 
     private async Task<(EmployerDocument? Document, string? Error)> LoadReviewableDocumentAsync(
         Guid officeId, Guid employerId, Guid documentId, CancellationToken ct)
     {
         var hasAccess = await uow.Repository<EmployerOfficeApplication>().AnyAsync(a => a.EmployerId == employerId && a.OfficeId == officeId, ct);
-        if (!hasAccess) return (null, "صاحب العمل غير موجود.");
+        if (!hasAccess) return (null, "صاحب العمل ده مش موجود.");
 
         var document = await uow.Repository<EmployerDocument>().FindAsync(
             d => d.Id == documentId && d.EmployerId == employerId && d.IsActive, ct: ct);
-        return document is null ? (null, "الملف غير موجود.") : (document, null);
+        return document is null ? (null, "الملف ده مش موجود.") : (document, null);
     }
 }

@@ -9,7 +9,7 @@ public class JobSeekerExperienceService(IUnitOfWork uow) : IJobSeekerExperienceS
     public async Task<ServiceResult<List<JobSeekerExperienceDto>>> GetMyExperiencesAsync(Guid userId, CancellationToken ct = default)
     {
         var profile = await uow.Repository<JobSeekerProfile>().FindAsync(p => p.UserId == userId, ct: ct);
-        if (profile is null) return ServiceResult<List<JobSeekerExperienceDto>>.NotFound("لا يوجد ملف باحث عن عمل لهذا المستخدم.");
+        if (profile is null) return ServiceResult<List<JobSeekerExperienceDto>>.NotFound("مفيش ملف باحث عن عمل مربوط بالمستخدم ده.");
 
         var experiences = await uow.Repository<JobSeekerExperience>().ListAsync(e => e.JobSeekerId == profile.Id && e.IsActive, ct: ct);
         return ServiceResult<List<JobSeekerExperienceDto>>.Success(
@@ -19,7 +19,7 @@ public class JobSeekerExperienceService(IUnitOfWork uow) : IJobSeekerExperienceS
     public async Task<ServiceResult<JobSeekerExperienceDto>> CreateAsync(Guid userId, CreateJobSeekerExperienceDto dto, CancellationToken ct = default)
     {
         var profile = await uow.Repository<JobSeekerProfile>().FindAsync(p => p.UserId == userId, ct: ct);
-        if (profile is null) return ServiceResult<JobSeekerExperienceDto>.NotFound("لا يوجد ملف باحث عن عمل لهذا المستخدم.");
+        if (profile is null) return ServiceResult<JobSeekerExperienceDto>.NotFound("مفيش ملف باحث عن عمل مربوط بالمستخدم ده.");
 
         var dateError = ValidateDates(dto);
         if (dateError is not null) return ServiceResult<JobSeekerExperienceDto>.Invalid(dateError);
@@ -44,7 +44,7 @@ public class JobSeekerExperienceService(IUnitOfWork uow) : IJobSeekerExperienceS
     public async Task<ServiceResult<JobSeekerExperienceDto>> UpdateAsync(Guid userId, Guid id, UpdateJobSeekerExperienceDto dto, CancellationToken ct = default)
     {
         var experience = await FindOwnExperienceAsync(userId, id, ct);
-        if (experience is null) return ServiceResult<JobSeekerExperienceDto>.NotFound("الخبرة غير موجودة.");
+        if (experience is null) return ServiceResult<JobSeekerExperienceDto>.NotFound("الخبرة دي مش موجودة.");
 
         var dateError = ValidateDates(dto);
         if (dateError is not null) return ServiceResult<JobSeekerExperienceDto>.Invalid(dateError);
@@ -65,7 +65,7 @@ public class JobSeekerExperienceService(IUnitOfWork uow) : IJobSeekerExperienceS
     public async Task<ServiceResult> DeleteAsync(Guid userId, Guid id, CancellationToken ct = default)
     {
         var experience = await FindOwnExperienceAsync(userId, id, ct);
-        if (experience is null) return ServiceResult.NotFound("الخبرة غير موجودة.");
+        if (experience is null) return ServiceResult.NotFound("الخبرة دي مش موجودة.");
 
         experience.IsActive = false;
         experience.ModifiedBy = userId;
@@ -90,7 +90,7 @@ public class JobSeekerExperienceService(IUnitOfWork uow) : IJobSeekerExperienceS
     {
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
         if (dto.StartDate is not { } start) return "تاريخ البداية مطلوب.";
-        if (start.Year < 1950 || start > today) return "تاريخ البداية غير صحيح.";
+        if (start.Year < 1950 || start > today) return "تاريخ البداية مش صحيح.";
         if (dto.EndDate is { } end)
         {
             if (end < start) return "تاريخ النهاية لازم يكون بعد تاريخ البداية.";

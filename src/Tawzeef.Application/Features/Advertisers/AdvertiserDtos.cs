@@ -23,7 +23,7 @@ public class UpdateAdvertiserProfileDto
     [MaxLength(30, ErrorMessage = "رقم الهاتف طويل أكتر من اللازم.")]
     public string? CompanyPhone { get; set; }
 
-    [MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده غير صالح.")]
+    [MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده مش صحيح.")]
     public string? CompanyEmail { get; set; }
 }
 

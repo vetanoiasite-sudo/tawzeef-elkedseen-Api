@@ -18,7 +18,7 @@ public class ComplaintService(IUnitOfWork uow) : IComplaintService
         var jobSeeker = await uow.Repository<JobSeekerProfile>().FindAsync(p => p.UserId == userId, ct: ct);
         var employer = jobSeeker is null ? await EmployerAccounts.FindForUserAsync(uow, userId, ct) : null;
         if (jobSeeker is null && employer is null)
-            return ServiceResult<ComplaintDto>.Forbidden("يجب أن يكون المرسل حساب باحث عن عمل أو صاحب عمل لتقديم شكوى.");
+            return ServiceResult<ComplaintDto>.Forbidden("لازم تكون باحث عن عمل أو صاحب عمل عشان تقدّم شكوى.");
 
         // Confirmed 2026-12-03 (product owner): only a party the sender really dealt with — and the
         // complaint goes to the office where that happened, not the subject's first office.

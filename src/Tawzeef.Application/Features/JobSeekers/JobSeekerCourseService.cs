@@ -24,7 +24,7 @@ public class JobSeekerCourseService(IUnitOfWork uow, IFileStorage fileStorage, I
     public async Task<ServiceResult<List<JobSeekerCourseDto>>> GetMyCoursesAsync(Guid userId, CancellationToken ct = default)
     {
         var profile = await uow.Repository<JobSeekerProfile>().FindAsync(p => p.UserId == userId, ct: ct);
-        if (profile is null) return ServiceResult<List<JobSeekerCourseDto>>.NotFound("لا يوجد ملف باحث عن عمل لهذا المستخدم.");
+        if (profile is null) return ServiceResult<List<JobSeekerCourseDto>>.NotFound("مفيش ملف باحث عن عمل مربوط بالمستخدم ده.");
 
         var courses = await uow.Repository<JobSeekerCourse>().ListAsync(c => c.JobSeekerId == profile.Id && c.IsActive, ct: ct);
         return ServiceResult<List<JobSeekerCourseDto>>.Success(
@@ -34,7 +34,7 @@ public class JobSeekerCourseService(IUnitOfWork uow, IFileStorage fileStorage, I
     public async Task<ServiceResult<JobSeekerCourseDto>> CreateAsync(Guid userId, CreateJobSeekerCourseDto dto, CancellationToken ct = default)
     {
         var profile = await uow.Repository<JobSeekerProfile>().FindAsync(p => p.UserId == userId, ct: ct);
-        if (profile is null) return ServiceResult<JobSeekerCourseDto>.NotFound("لا يوجد ملف باحث عن عمل لهذا المستخدم.");
+        if (profile is null) return ServiceResult<JobSeekerCourseDto>.NotFound("مفيش ملف باحث عن عمل مربوط بالمستخدم ده.");
 
         var dateError = ValidateDates(dto);
         if (dateError is not null) return ServiceResult<JobSeekerCourseDto>.Invalid(dateError);
@@ -61,7 +61,7 @@ public class JobSeekerCourseService(IUnitOfWork uow, IFileStorage fileStorage, I
     public async Task<ServiceResult<JobSeekerCourseDto>> UpdateAsync(Guid userId, Guid id, UpdateJobSeekerCourseDto dto, CancellationToken ct = default)
     {
         var course = await FindOwnCourseAsync(userId, id, ct);
-        if (course is null) return ServiceResult<JobSeekerCourseDto>.NotFound("الكورس غير موجود.");
+        if (course is null) return ServiceResult<JobSeekerCourseDto>.NotFound("الكورس ده مش موجود.");
 
         var dateError = ValidateDates(dto);
         if (dateError is not null) return ServiceResult<JobSeekerCourseDto>.Invalid(dateError);
@@ -84,7 +84,7 @@ public class JobSeekerCourseService(IUnitOfWork uow, IFileStorage fileStorage, I
     public async Task<ServiceResult> DeleteAsync(Guid userId, Guid id, CancellationToken ct = default)
     {
         var course = await FindOwnCourseAsync(userId, id, ct);
-        if (course is null) return ServiceResult.NotFound("الكورس غير موجود.");
+        if (course is null) return ServiceResult.NotFound("الكورس ده مش موجود.");
 
         course.IsActive = false;
         course.ModifiedBy = userId;
@@ -99,15 +99,15 @@ public class JobSeekerCourseService(IUnitOfWork uow, IFileStorage fileStorage, I
         Guid userId, Guid id, Stream content, string originalFileName, string contentType, long fileSizeBytes, CancellationToken ct = default)
     {
         var course = await FindOwnCourseAsync(userId, id, ct);
-        if (course is null) return ServiceResult<JobSeekerCourseDto>.NotFound("الكورس غير موجود.");
+        if (course is null) return ServiceResult<JobSeekerCourseDto>.NotFound("الكورس ده مش موجود.");
 
         var allowedMimeTypes = configuration.GetSection("Uploads:AllowedMimeTypes").Get<string[]>() ?? DefaultAllowedMimeTypes;
         if (!allowedMimeTypes.Contains(contentType, StringComparer.OrdinalIgnoreCase))
-            return ServiceResult<JobSeekerCourseDto>.Invalid("نوع الملف غير مدعوم — يُسمح فقط بـ PDF وJPG وPNG.");
+            return ServiceResult<JobSeekerCourseDto>.Invalid("نوع الملف ده مش مدعوم — مسموح بس بـ PDF وJPG وPNG.");
 
         var maxSizeBytes = configuration.GetValue<long?>("Uploads:MaxFileSizeBytes") ?? DefaultMaxFileSizeBytes;
         if (fileSizeBytes <= 0 || fileSizeBytes > maxSizeBytes)
-            return ServiceResult<JobSeekerCourseDto>.Invalid($"حجم الملف كبير جدًا — الحد الأقصى {maxSizeBytes / (1024 * 1024)} ميجابايت.");
+            return ServiceResult<JobSeekerCourseDto>.Invalid($"حجم الملف كبير أوي — الحد الأقصى {maxSizeBytes / (1024 * 1024)} ميجابايت.");
 
         var previousStorageKey = course.CertificateStorageKey;
 
@@ -128,8 +128,8 @@ public class JobSeekerCourseService(IUnitOfWork uow, IFileStorage fileStorage, I
     public async Task<ServiceResult<JobSeekerDocumentFileDto>> GetCertificateAsync(Guid userId, Guid id, CancellationToken ct = default)
     {
         var course = await FindOwnCourseAsync(userId, id, ct);
-        if (course is null) return ServiceResult<JobSeekerDocumentFileDto>.NotFound("الكورس غير موجود.");
-        if (course.CertificateStorageKey is null) return ServiceResult<JobSeekerDocumentFileDto>.NotFound("لا توجد شهادة مرفوعة لهذا الكورس.");
+        if (course is null) return ServiceResult<JobSeekerDocumentFileDto>.NotFound("الكورس ده مش موجود.");
+        if (course.CertificateStorageKey is null) return ServiceResult<JobSeekerDocumentFileDto>.NotFound("مفيش شهادة مرفوعة للكورس ده.");
 
         var stream = await fileStorage.OpenReadAsync(course.CertificateStorageKey, ct);
         return ServiceResult<JobSeekerDocumentFileDto>.Success(new JobSeekerDocumentFileDto

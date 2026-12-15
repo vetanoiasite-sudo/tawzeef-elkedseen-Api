@@ -20,7 +20,7 @@ public class OfficeUserProfileService(
     public async Task<ServiceResult<OfficeUserProfileDto>> GetMyProfileAsync(Guid userId, CancellationToken ct = default)
     {
         var user = await userManager.FindByIdAsync(userId.ToString());
-        if (user is null) return ServiceResult<OfficeUserProfileDto>.NotFound("المستخدم غير موجود.");
+        if (user is null) return ServiceResult<OfficeUserProfileDto>.NotFound("المستخدم ده مش موجود.");
 
         return ServiceResult<OfficeUserProfileDto>.Success(await ToDtoAsync(user, ct));
     }
@@ -29,7 +29,7 @@ public class OfficeUserProfileService(
         Guid userId, UpdateOfficeUserProfileDto dto, CancellationToken ct = default)
     {
         var user = await userManager.FindByIdAsync(userId.ToString());
-        if (user is null) return ServiceResult<OfficeUserProfileDto>.NotFound("المستخدم غير موجود.");
+        if (user is null) return ServiceResult<OfficeUserProfileDto>.NotFound("المستخدم ده مش موجود.");
 
         user.FullName = dto.FullName.Trim();
         await userManager.UpdateAsync(user);
@@ -41,14 +41,14 @@ public class OfficeUserProfileService(
         Guid userId, Stream content, string originalFileName, string contentType, long fileSizeBytes, CancellationToken ct = default)
     {
         var user = await userManager.FindByIdAsync(userId.ToString());
-        if (user is null) return ServiceResult<OfficeUserProfileDto>.NotFound("المستخدم غير موجود.");
+        if (user is null) return ServiceResult<OfficeUserProfileDto>.NotFound("المستخدم ده مش موجود.");
 
         if (!AllowedPhotoMimeTypes.Contains(contentType, StringComparer.OrdinalIgnoreCase))
-            return ServiceResult<OfficeUserProfileDto>.Invalid("نوع الملف غير مدعوم — يُسمح فقط بـ JPG وPNG للصورة الشخصية.");
+            return ServiceResult<OfficeUserProfileDto>.Invalid("نوع الملف ده مش مدعوم — الصورة الشخصية لازم تكون JPG أو PNG.");
 
         var maxSizeBytes = configuration.GetValue<long?>("Uploads:MaxFileSizeBytes") ?? DefaultMaxFileSizeBytes;
         if (fileSizeBytes <= 0 || fileSizeBytes > maxSizeBytes)
-            return ServiceResult<OfficeUserProfileDto>.Invalid($"حجم الملف كبير جدًا — الحد الأقصى {maxSizeBytes / (1024 * 1024)} ميجابايت.");
+            return ServiceResult<OfficeUserProfileDto>.Invalid($"حجم الملف كبير أوي — الحد الأقصى {maxSizeBytes / (1024 * 1024)} ميجابايت.");
 
         var previousStorageKey = user.PhotoStorageKey;
 
@@ -66,8 +66,8 @@ public class OfficeUserProfileService(
     public async Task<ServiceResult<OfficeUserPhotoFileDto>> GetPhotoAsync(Guid userId, CancellationToken ct = default)
     {
         var user = await userManager.FindByIdAsync(userId.ToString());
-        if (user is null) return ServiceResult<OfficeUserPhotoFileDto>.NotFound("المستخدم غير موجود.");
-        if (user.PhotoStorageKey is null) return ServiceResult<OfficeUserPhotoFileDto>.NotFound("لا توجد صورة محفوظة.");
+        if (user is null) return ServiceResult<OfficeUserPhotoFileDto>.NotFound("المستخدم ده مش موجود.");
+        if (user.PhotoStorageKey is null) return ServiceResult<OfficeUserPhotoFileDto>.NotFound("مفيش صورة محفوظة.");
 
         var stream = await fileStorage.OpenReadAsync(user.PhotoStorageKey, ct);
         return ServiceResult<OfficeUserPhotoFileDto>.Success(new OfficeUserPhotoFileDto

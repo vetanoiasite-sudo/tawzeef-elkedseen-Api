@@ -12,7 +12,7 @@ public class InviteOfficeStaffDto
 
     /// <summary>The invite's one and only identifier — OfficeUserService.InviteAsync emails a
     /// one-time accept link here.</summary>
-    [Required(ErrorMessage = "البريد الإلكتروني مطلوب."), MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده غير صالح.")]
+    [Required(ErrorMessage = "البريد الإلكتروني مطلوب."), MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده مش صحيح.")]
     public string Email { get; set; } = string.Empty;
 
     /// <summary>OfficeAdmin (مدير الخدمة) or OfficeStaff — the old Viewer/FinanceAccounts/

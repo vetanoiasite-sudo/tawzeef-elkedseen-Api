@@ -110,7 +110,7 @@ public class JobSeekerProfileDto
 /// FullName/MobileNumber come from registration and change there, not here.</summary>
 public class UpdateJobSeekerProfileDto
 {
-    [MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده غير صالح.")]
+    [MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده مش صحيح.")]
     public string? Email { get; set; }
 
     [MaxLength(300, ErrorMessage = "العنوان طويل أكتر من اللازم.")]

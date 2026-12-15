@@ -59,7 +59,7 @@ public class JobApplicationService(IUnitOfWork uow, INotificationService notific
         {
             await notificationService.CreateAsync(
                 ad.OfficeId, employer.UserId, "JobApplication.Submitted",
-                $"تقدم مرشح جديد على إعلان \"{ad.Title}\".",
+                $"مرشح جديد قدّم على إعلان \"{ad.Title}\".",
                 nameof(JobAdvertisement), ad.Id, ct);
         }
 

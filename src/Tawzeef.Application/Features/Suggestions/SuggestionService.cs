@@ -16,7 +16,7 @@ public class SuggestionService(IUnitOfWork uow, INotificationService notificatio
         var jobSeeker = await uow.Repository<JobSeekerProfile>().FindAsync(p => p.UserId == userId, ct: ct);
         var employer = jobSeeker is null ? await EmployerAccounts.FindForUserAsync(uow, userId, ct) : null;
         if (jobSeeker is null && employer is null)
-            return ServiceResult<SuggestionDto>.Forbidden("يجب أن يكون المرسل حساب باحث عن عمل أو صاحب عمل لتقديم اقتراح.");
+            return ServiceResult<SuggestionDto>.Forbidden("لازم تكون باحث عن عمل أو صاحب عمل عشان تقدّم اقتراح.");
 
         // Routed to whichever office they applied to first — an account may now be linked to
         // several (confirmed 2026-11-24), but a suggestion still only goes to one. An employer
@@ -27,7 +27,7 @@ public class SuggestionService(IUnitOfWork uow, INotificationService notificatio
             : (await uow.Repository<EmployerOfficeApplication>().ListAsync(a => a.EmployerId == employer!.Id, ct: ct))
                 .OrderBy(a => a.CreationDate).Select(a => (Guid?)a.OfficeId).FirstOrDefault();
         if (officeId is null)
-            return ServiceResult<SuggestionDto>.Invalid("اختر مكتب التوظيف الذي ستتقدم إليه أولًا.");
+            return ServiceResult<SuggestionDto>.Invalid("اختار مكتب التوظيف اللي هتقدّم فيه الأول.");
 
         var suggestion = new Suggestion
         {
@@ -40,7 +40,7 @@ public class SuggestionService(IUnitOfWork uow, INotificationService notificatio
         await uow.Repository<Suggestion>().AddAsync(suggestion, ct);
 
         await notificationService.CreateForOfficeAdminsAsync(
-            officeId.Value, "Suggestion.Submitted", "تم استلام اقتراح جديد من مستخدم.", nameof(Suggestion), suggestion.Id, ct);
+            officeId.Value, "Suggestion.Submitted", "وصل اقتراح جديد من مستخدم.", nameof(Suggestion), suggestion.Id, ct);
 
         await uow.SaveChangesAsync(ct);
 

@@ -114,7 +114,27 @@ public class CommercialAdReviewService(
         var dto = ad.ToDto(payment, advertiserDisplayName: advertiser?.DisplayName, package: package, forOffice: true);
         if (dto.Payment is not null && payment is not null)
             dto.Payment.Refund = (await refundService.LoadForPaymentsAsync(AdvertisementKind.Commercial, [payment.Id], ct)).GetValueOrDefault(payment.Id);
+        await AddImageSizeAsync(dto, ad, ct);
         return dto;
+    }
+
+    /// <summary>2026-12-15: the reviewer is warned about an image under the 800×250 minimum
+    /// (ImageDimensions) — the upload refuses those now, but older ads may still have one.</summary>
+    private async Task AddImageSizeAsync(CommercialAdDto dto, CommercialAd ad, CancellationToken ct)
+    {
+        try
+        {
+            await using var stream = await fileStorage.OpenReadAsync(ad.ImageStorageKey, ct);
+            var size = ImageDimensions.TryRead(stream);
+            if (size is null) return;
+            dto.ImageWidth = size.Value.Width;
+            dto.ImageHeight = size.Value.Height;
+            dto.ImageTooSmall = ImageDimensions.IsBelowAdMinimum(size.Value);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            // A missing file must not break the review page; it simply shows no size.
+        }
     }
 
     public async Task<ServiceResult<CommercialAdDto>> ApproveAsync(Guid officeId, Guid reviewerId, Guid id, CancellationToken ct = default)
@@ -136,11 +156,11 @@ public class CommercialAdReviewService(
         var office = await uow.Repository<EmploymentOffice>().FindAsync(o => o.Id == officeId, ct: ct);
         var paymentContactSuffix = string.IsNullOrWhiteSpace(office?.PaymentContactPhone)
             ? string.Empty
-            : $" برجاء سداد مستحقات الإعلان من خلال التواصل مع {office.PaymentContactPhone}.";
+            : $" من فضلك ادفع مستحقات الإعلان عن طريق التواصل مع {office.PaymentContactPhone}.";
 
         await NotifyAdvertiserAsync(
             ad, "CommercialAd.Approved",
-            $"تمت الموافقة على إعلانك التجاري \"{ad.Title}\" — برجاء إتمام السداد لنشره.{paymentContactSuffix}", ct);
+            $"إعلانك التجاري \"{ad.Title}\" اتوافق عليه — كمّل السداد عشان يتنشر.{paymentContactSuffix}", ct);
 
         await uow.SaveChangesAsync(ct);
 
@@ -158,7 +178,7 @@ public class CommercialAdReviewService(
         ad.RejectionReason = reason.Trim();
         uow.Repository<CommercialAd>().Update(ad);
 
-        await NotifyAdvertiserAsync(ad, "CommercialAd.Rejected", $"تم رفض إعلانك التجاري \"{ad.Title}\" — السبب: {ad.RejectionReason}", ct);
+        await NotifyAdvertiserAsync(ad, "CommercialAd.Rejected", $"إعلانك التجاري \"{ad.Title}\" اترفض — السبب: {ad.RejectionReason}", ct);
 
         await uow.SaveChangesAsync(ct);
 
@@ -219,14 +239,14 @@ public class CommercialAdReviewService(
         // to it while it was active, the office deactivating it later shouldn't block them getting
         // what they already agreed to pay for.
         var package = await LoadPackageAsync(ad.CommercialAdPackageId, ct);
-        if (package is null) return ServiceResult<CommercialAdDto>.NotFound("الباقة غير موجودة.");
+        if (package is null) return ServiceResult<CommercialAdDto>.NotFound("الباقة دي مش موجودة.");
 
         if (!ReceiptAllowedMimeTypes.Contains(receiptContentType, StringComparer.OrdinalIgnoreCase))
-            return ServiceResult<CommercialAdDto>.Invalid("نوع الملف غير مدعوم — يُسمح فقط بـ PDF وJPG وPNG.");
+            return ServiceResult<CommercialAdDto>.Invalid("نوع الملف ده مش مدعوم — مسموح بس بـ PDF وJPG وPNG.");
 
         var maxSizeBytes = configuration.GetValue<long?>("Uploads:MaxFileSizeBytes") ?? DefaultMaxFileSizeBytes;
         if (receiptFileSizeBytes <= 0 || receiptFileSizeBytes > maxSizeBytes)
-            return ServiceResult<CommercialAdDto>.Invalid($"حجم الملف كبير جدًا — الحد الأقصى {maxSizeBytes / (1024 * 1024)} ميجابايت.");
+            return ServiceResult<CommercialAdDto>.Invalid($"حجم الملف كبير أوي — الحد الأقصى {maxSizeBytes / (1024 * 1024)} ميجابايت.");
 
         var receiptStorageKey = await fileStorage.SaveAsync(receiptContent, receiptFileName, receiptContentType, ct);
 
@@ -270,7 +290,7 @@ public class CommercialAdReviewService(
             throw; // GlobalErrorHandlingMiddleware turns the unique-index violation into a 409
         }
 
-        await NotifyAdvertiserAsync(ad, "CommercialAd.Published", $"تم نشر إعلانك التجاري \"{ad.Title}\" بنجاح.", ct);
+        await NotifyAdvertiserAsync(ad, "CommercialAd.Published", $"إعلانك التجاري \"{ad.Title}\" اتنشر.", ct);
 
         await uow.SaveChangesAsync(ct);
 

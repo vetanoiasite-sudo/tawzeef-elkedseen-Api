@@ -44,7 +44,7 @@ public class JobSeekerReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
     {
         var (profile, error) = await LoadReviewableProfileAsync(officeId, profileId, ct);
         if (error is not null) return ServiceResult<JobSeekerDocumentFileDto>.NotFound(error);
-        if (profile!.PhotoStorageKey is null) return ServiceResult<JobSeekerDocumentFileDto>.NotFound("لا توجد صورة محفوظة.");
+        if (profile!.PhotoStorageKey is null) return ServiceResult<JobSeekerDocumentFileDto>.NotFound("مفيش صورة محفوظة.");
 
         var stream = await fileStorage.OpenReadAsync(profile.PhotoStorageKey, ct);
         return ServiceResult<JobSeekerDocumentFileDto>.Success(new JobSeekerDocumentFileDto
@@ -176,7 +176,7 @@ public class JobSeekerReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
         {
             await notificationService.CreateAsync(
                 officeId, profile.UserId, "JobSeekerDocument.Approved",
-                $"تمت الموافقة على مستند \"{DocumentTypeLabel(document.DocumentType)}\" في ملفك.",
+                $"مستند \"{DocumentTypeLabel(document.DocumentType)}\" في ملفك اتوافق عليه.",
                 nameof(JobSeekerDocument), document.Id, ct);
         }
 
@@ -206,7 +206,7 @@ public class JobSeekerReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
 
                 await notificationService.CreateAsync(
                     officeId, profile.UserId, "JobSeekerProfile.Approved",
-                    "تمت الموافقة على ملفك الشخصي بالكامل — يمكنك الآن التقديم على وظائف هذا المكتب.",
+                    "ملفك اتوافق عليه بالكامل — تقدر دلوقتي تقدّم على وظايف المكتب ده.",
                     nameof(JobSeekerProfile), profile.Id, ct);
             }
         }
@@ -236,7 +236,7 @@ public class JobSeekerReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
         {
             await notificationService.CreateAsync(
                 officeId, profile.UserId, "JobSeekerDocument.Rejected",
-                $"تم رفض مستند \"{DocumentTypeLabel(document.DocumentType)}\" — السبب: {reason.Trim()}",
+                $"مستند \"{DocumentTypeLabel(document.DocumentType)}\" اترفض — السبب: {reason.Trim()}",
                 nameof(JobSeekerDocument), document.Id, ct);
         }
 
@@ -252,7 +252,7 @@ public class JobSeekerReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
         var (profile, application, error) = await LoadReviewableProfileWithApplicationAsync(officeId, profileId, ct);
         if (error is not null) return ServiceResult<JobSeekerProfileDto>.NotFound(error);
         if (application!.ReviewStatus != JobSeekerReviewStatus.UnderReview)
-            return ServiceResult<JobSeekerProfileDto>.Conflict("الملف ليس قيد المراجعة.");
+            return ServiceResult<JobSeekerProfileDto>.Conflict("الملف مش تحت المراجعة.");
 
         // Confirmed 2026-12-08: data entry never approves its own work — a worker the reviewer
         // registered themselves needs another reviewer.
@@ -270,7 +270,7 @@ public class JobSeekerReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
         var notReady = JobSeekerRequiredDocuments.Types.Where(t => !approvedTypes.Contains(t)).ToList();
         if (notReady.Count > 0)
             return ServiceResult<JobSeekerProfileDto>.Invalid(
-                $"يجب الموافقة على كل المستندات المطلوبة أولًا — لم تتم الموافقة على: {string.Join(", ", notReady)}.");
+                $"لازم توافق على كل المستندات المطلوبة الأول — لسه متوافقش على: {string.Join(", ", notReady)}.");
 
         application.ReviewStatus = JobSeekerReviewStatus.Approved;
         application.ApprovedBy = reviewerId;
@@ -281,7 +281,7 @@ public class JobSeekerReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
 
         await notificationService.CreateAsync(
             officeId, profile!.UserId, "JobSeekerProfile.Approved",
-            "تمت الموافقة على ملفك الشخصي بالكامل — يمكنك الآن التقديم على وظائف هذا المكتب.",
+            "ملفك اتوافق عليه بالكامل — تقدر دلوقتي تقدّم على وظايف المكتب ده.",
             nameof(JobSeekerProfile), profile.Id, ct);
 
         await uow.SaveChangesAsync(ct);
@@ -295,7 +295,7 @@ public class JobSeekerReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
         var (profile, application, error) = await LoadReviewableProfileWithApplicationAsync(officeId, profileId, ct);
         if (error is not null) return ServiceResult<JobSeekerProfileDto>.NotFound(error);
         if (application!.ReviewStatus != JobSeekerReviewStatus.UnderReview)
-            return ServiceResult<JobSeekerProfileDto>.Conflict("الملف ليس قيد المراجعة.");
+            return ServiceResult<JobSeekerProfileDto>.Conflict("الملف مش تحت المراجعة.");
 
         application.ReviewStatus = JobSeekerReviewStatus.Rejected;
         application.RejectionReason = reason.Trim();
@@ -303,7 +303,7 @@ public class JobSeekerReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
 
         await notificationService.CreateAsync(
             officeId, profile!.UserId, "JobSeekerProfile.Rejected",
-            $"تم رفض ملفك الشخصي — السبب: {application.RejectionReason}",
+            $"ملفك الشخصي اترفض — السبب: {application.RejectionReason}",
             nameof(JobSeekerProfile), profile.Id, ct);
 
         await uow.SaveChangesAsync(ct);
@@ -320,7 +320,7 @@ public class JobSeekerReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
 
         // WORKFLOWS_AND_STATE_MACHINES.md §1: Approved -> Suspended only.
         if (application!.ReviewStatus != JobSeekerReviewStatus.Approved)
-            return ServiceResult<JobSeekerProfileDto>.Conflict("لا يمكن تجميد إلا ملف معتمد.");
+            return ServiceResult<JobSeekerProfileDto>.Conflict("مينفعش تجمّد غير ملف متعتمد.");
 
         application.ReviewStatus = JobSeekerReviewStatus.Suspended;
         application.SuspendedAt = DateTime.UtcNow;
@@ -340,7 +340,7 @@ public class JobSeekerReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
 
         await notificationService.CreateAsync(
             officeId, profile.UserId, "JobSeekerProfile.Suspended",
-            $"تم تجميد ملفك في هذا المكتب — السبب: {application.SuspensionReason}",
+            $"ملفك اتجمّد في المكتب ده — السبب: {application.SuspensionReason}",
             nameof(JobSeekerProfile), profile.Id, ct);
 
         await uow.SaveChangesAsync(ct);
@@ -357,7 +357,7 @@ public class JobSeekerReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
 
         // WORKFLOWS_AND_STATE_MACHINES.md §1: Suspended -> Approved only.
         if (application!.ReviewStatus != JobSeekerReviewStatus.Suspended)
-            return ServiceResult<JobSeekerProfileDto>.Conflict("لا يمكن إعادة تفعيل إلا ملف مُجمَّد.");
+            return ServiceResult<JobSeekerProfileDto>.Conflict("مينفعش ترجّع تفعيل غير ملف متجمّد.");
 
         application.ReviewStatus = JobSeekerReviewStatus.Approved;
         application.SuspendedAt = null;
@@ -377,7 +377,7 @@ public class JobSeekerReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
 
         await notificationService.CreateAsync(
             officeId, profile.UserId, "JobSeekerProfile.Reinstated",
-            "تم إعادة تفعيل ملفك في هذا المكتب.", nameof(JobSeekerProfile), profile.Id, ct);
+            "ملفك اتفعّل تاني في المكتب ده.", nameof(JobSeekerProfile), profile.Id, ct);
 
         await uow.SaveChangesAsync(ct);
 
@@ -468,20 +468,20 @@ public class JobSeekerReviewService(IUnitOfWork uow, IFileStorage fileStorage, I
         Guid officeId, Guid profileId, CancellationToken ct)
     {
         var application = await uow.Repository<JobSeekerOfficeApplication>().FindAsync(a => a.JobSeekerId == profileId && a.OfficeId == officeId, ct: ct);
-        if (application is null) return (null, null, "ملف الباحث عن عمل غير موجود.");
+        if (application is null) return (null, null, "ملف الباحث عن عمل ده مش موجود.");
 
         var profile = await uow.Repository<JobSeekerProfile>().FindAsync(p => p.Id == profileId, ct: ct);
-        return profile is null ? (null, null, "ملف الباحث عن عمل غير موجود.") : (profile, application, null);
+        return profile is null ? (null, null, "ملف الباحث عن عمل ده مش موجود.") : (profile, application, null);
     }
 
     private async Task<(JobSeekerDocument? Document, string? Error)> LoadReviewableDocumentAsync(
         Guid officeId, Guid profileId, Guid documentId, CancellationToken ct)
     {
         var hasAccess = await uow.Repository<JobSeekerOfficeApplication>().AnyAsync(a => a.JobSeekerId == profileId && a.OfficeId == officeId, ct);
-        if (!hasAccess) return (null, "ملف الباحث عن عمل غير موجود.");
+        if (!hasAccess) return (null, "ملف الباحث عن عمل ده مش موجود.");
 
         var document = await uow.Repository<JobSeekerDocument>().FindAsync(
             d => d.Id == documentId && d.JobSeekerId == profileId && d.IsActive, ct: ct);
-        return document is null ? (null, "الملف غير موجود.") : (document, null);
+        return document is null ? (null, "الملف ده مش موجود.") : (document, null);
     }
 }

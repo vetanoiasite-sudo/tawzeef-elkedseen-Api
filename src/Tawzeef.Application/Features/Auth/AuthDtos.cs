@@ -31,7 +31,7 @@ public class OtpVerifiedDto
 /// before the account is created (RegisterJobSeekerDto.OtpToken's doc comment).</summary>
 public class RequestEmailOtpDto
 {
-    [Required(ErrorMessage = "البريد الإلكتروني مطلوب."), MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده غير صالح.")]
+    [Required(ErrorMessage = "البريد الإلكتروني مطلوب."), MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده مش صحيح.")]
     public string Email { get; set; } = string.Empty;
 
     public OtpPurpose Purpose { get; set; } = OtpPurpose.Registration;
@@ -39,7 +39,7 @@ public class RequestEmailOtpDto
 
 public class VerifyEmailOtpDto
 {
-    [Required(ErrorMessage = "البريد الإلكتروني مطلوب."), MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده غير صالح.")]
+    [Required(ErrorMessage = "البريد الإلكتروني مطلوب."), MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده مش صحيح.")]
     public string Email { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "كود التحقق مطلوب."), MaxLength(10, ErrorMessage = "كود التحقق طويل أكتر من اللازم.")]
@@ -80,7 +80,7 @@ public class RegistrationAvailabilityDto
 /// UserManager's own GeneratePasswordResetTokenAsync/ResetPasswordAsync aren't available.</summary>
 public class ResetPasswordDto
 {
-    [Required(ErrorMessage = "البريد الإلكتروني مطلوب."), MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده غير صالح.")]
+    [Required(ErrorMessage = "البريد الإلكتروني مطلوب."), MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده مش صحيح.")]
     public string Email { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "كود تأكيد الإيميل ناقص.")]
@@ -106,7 +106,7 @@ public class RegisterJobSeekerDto
 
     /// <summary>Login is by email for every account now (temporary product decision — see
     /// LoginDto's doc comment). MobileNumber is still collected but never phone-verified.</summary>
-    [Required(ErrorMessage = "البريد الإلكتروني مطلوب."), MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده غير صالح.")]
+    [Required(ErrorMessage = "البريد الإلكتروني مطلوب."), MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده مش صحيح.")]
     public string Email { get; set; } = string.Empty;
 
     /// <summary>The opaque token VerifyEmailOtpAsync returned for this same Email — proves the
@@ -132,7 +132,7 @@ public class RegisterEmployerDto
     public string MobileNumber { get; set; } = string.Empty;
 
     /// <summary>Required — same reasoning as RegisterJobSeekerDto.Email.</summary>
-    [Required(ErrorMessage = "البريد الإلكتروني مطلوب."), MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده غير صالح.")]
+    [Required(ErrorMessage = "البريد الإلكتروني مطلوب."), MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده مش صحيح.")]
     public string Email { get; set; } = string.Empty;
 
     /// <summary>Same as RegisterJobSeekerDto.OtpToken — proves this Email was verified.</summary>
@@ -164,7 +164,7 @@ public class RegisterEmployerDto
     [Required(ErrorMessage = "رقم مسئول التوظيف مطلوب."), MaxLength(30, ErrorMessage = "رقم مسئول التوظيف طويل أكتر من اللازم.")]
     public string HiringContactPhone { get; set; } = string.Empty;
 
-    [MaxLength(200, ErrorMessage = "إيميل مسئول التوظيف طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "إيميل مسئول التوظيف غير صالح.")]
+    [MaxLength(200, ErrorMessage = "إيميل مسئول التوظيف طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "إيميل مسئول التوظيف مش صحيح.")]
     public string? HiringContactEmail { get; set; }
 
     /// <summary>Same as RegisterJobSeekerDto.AcceptTerms.</summary>
@@ -202,7 +202,7 @@ public class RegisterAdvertiserDto
     [Required(ErrorMessage = "رقم الموبايل مطلوب."), MaxLength(30, ErrorMessage = "رقم الموبايل طويل أكتر من اللازم.")]
     public string MobileNumber { get; set; } = string.Empty;
 
-    [Required(ErrorMessage = "البريد الإلكتروني مطلوب."), MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده غير صالح.")]
+    [Required(ErrorMessage = "البريد الإلكتروني مطلوب."), MaxLength(200, ErrorMessage = "البريد الإلكتروني طويل أكتر من اللازم."), EmailAddress(ErrorMessage = "البريد الإلكتروني ده مش صحيح.")]
     public string Email { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "كود تأكيد الإيميل ناقص.")]

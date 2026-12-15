@@ -114,7 +114,7 @@ public class DataEntryService(
             var recipient = await userManager.FindByIdAsync(recipientId.ToString());
             if (string.IsNullOrWhiteSpace(recipient?.Email)) continue;
             await emailSender.SendAsync(recipient.Email, $"بيانات دخول العامل {user.FullName} — توظيف",
-                $"تم تسجيل العامل \"{user.FullName}\" على منصة توظيف بواسطة {staff?.FullName}.\n\n" +
+                $"العامل \"{user.FullName}\" اتسجل على منصة توظيف عن طريق {staff?.FullName}.\n\n" +
                 $"بيانات الدخول:\nالرقم القومي: {nationalId}\nكلمة المرور: {password}\n\n" +
                 "سلّم البيانات دي للعامل، وكل إشعاراته هتوصل لموظفين الداتا إنتري في المكتب.",
                 ct);

@@ -49,7 +49,7 @@ public class JobSeekerFollowUpService(IUnitOfWork uow, INotificationService noti
 
         await notificationService.CreateForOfficeAdminsAsync(
             application.OfficeId, "JobSeekerEmployment.Started",
-            $"الباحث \"{profile.FullName}\" أبلغ أنه حصل على عمل.", nameof(JobSeekerProfile), profile.Id, ct);
+            $"الباحث \"{profile.FullName}\" بلّغ إنه لقى شغل.", nameof(JobSeekerProfile), profile.Id, ct);
 
         await uow.SaveChangesAsync(ct);
         return ServiceResult.Success();
@@ -80,7 +80,7 @@ public class JobSeekerFollowUpService(IUnitOfWork uow, INotificationService noti
 
             await notificationService.CreateForOfficeAdminsAsync(
                 officeApplication.OfficeId, "JobSeekerEmployment.LeftJob",
-                $"الباحث \"{profile.FullName}\" ترك عمله وعاد للبحث عن وظيفة.", nameof(JobSeekerProfile), profile.Id, ct);
+                $"الباحث \"{profile.FullName}\" ساب شغله ورجع يدوّر على وظيفة.", nameof(JobSeekerProfile), profile.Id, ct);
         }
 
         await uow.SaveChangesAsync(ct);
@@ -91,7 +91,7 @@ public class JobSeekerFollowUpService(IUnitOfWork uow, INotificationService noti
         Guid userId, Guid interviewId, RespondInterviewFeedbackDto dto, CancellationToken ct = default)
     {
         if (dto.Outcome == InterviewSeekerFeedback.Pending)
-            return ServiceResult.Invalid("النتيجة لازم تكون إما لسه مستني، اتقبلت، أو اترفضت.");
+            return ServiceResult.Invalid("النتيجة لازم تكون: لسه مستني، اتقبلت، أو اترفضت.");
 
         var profile = await uow.Repository<JobSeekerProfile>().FindAsync(p => p.UserId == userId, ct: ct);
         if (profile is null) return ServiceResult.NotFound("مفيش بروفايل باحث عن عمل مربوط بالمستخدم ده.");

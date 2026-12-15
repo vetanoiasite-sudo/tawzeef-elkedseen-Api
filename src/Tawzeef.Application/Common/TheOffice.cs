@@ -13,7 +13,7 @@ namespace Tawzeef.Application.Common;
 /// </summary>
 public static class TheOffice
 {
-    public const string UnavailableMessage = "مكتب التوظيف غير متاح حاليًا، حاول لاحقًا.";
+    public const string UnavailableMessage = "مكتب التوظيف مش متاح دلوقتي، جرّب تاني بعدين.";
 
     /// <summary>The office (active, oldest first if a leftover second one ever exists), or null
     /// when it's been turned off.</summary>

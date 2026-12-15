@@ -116,17 +116,29 @@ public class CommercialAdService(IUnitOfWork uow, IFileStorage fileStorage, ICon
 
         var package = await uow.Repository<CommercialAdPackage>().FindAsync(
             p => p.Id == dto.CommercialAdPackageId && p.OfficeId == officeId, ct: ct);
-        if (package is null) return ServiceResult<CommercialAdDto>.NotFound("الباقة غير موجودة.");
-        if (!package.IsActive) return ServiceResult<CommercialAdDto>.Invalid("هذه الباقة متوقفة ولا يمكن استخدامها حاليًا.");
+        if (package is null) return ServiceResult<CommercialAdDto>.NotFound("الباقة دي مش موجودة.");
+        if (!package.IsActive) return ServiceResult<CommercialAdDto>.Invalid("الباقة دي متوقفة ومينفعش تستخدمها دلوقتي.");
 
         if (!ImageAllowedMimeTypes.Contains(imageContentType, StringComparer.OrdinalIgnoreCase))
-            return ServiceResult<CommercialAdDto>.Invalid("نوع الملف غير مدعوم — يُسمح فقط بـ JPG وPNG.");
+            return ServiceResult<CommercialAdDto>.Invalid("نوع الملف ده مش مدعوم — مسموح بس بـ JPG وPNG.");
 
         var maxSizeBytes = configuration.GetValue<long?>("Uploads:MaxFileSizeBytes") ?? DefaultMaxFileSizeBytes;
         if (imageFileSizeBytes <= 0 || imageFileSizeBytes > maxSizeBytes)
-            return ServiceResult<CommercialAdDto>.Invalid($"حجم الملف كبير جدًا — الحد الأقصى {maxSizeBytes / (1024 * 1024)} ميجابايت.");
+            return ServiceResult<CommercialAdDto>.Invalid($"حجم الملف كبير أوي — الحد الأقصى {maxSizeBytes / (1024 * 1024)} ميجابايت.");
 
-        var storageKey = await fileStorage.SaveAsync(imageContent, imageFileName, imageContentType, ct);
+        // 2026-12-15 (product owner): at least 800×250, read from the file itself — a tiny image
+        // stretched over the ad slot showed as a dark box on the jobs page.
+        var buffered = new MemoryStream();
+        await imageContent.CopyToAsync(buffered, ct);
+        buffered.Position = 0;
+        var size = ImageDimensions.TryRead(buffered);
+        if (size is null)
+            return ServiceResult<CommercialAdDto>.Invalid("مش قادرين نقرا الصورة دي — ارفع صورة JPG أو PNG سليمة.");
+        if (ImageDimensions.IsBelowAdMinimum(size.Value))
+            return ServiceResult<CommercialAdDto>.Invalid(ImageDimensions.AdTooSmallMessage(size.Value.Width, size.Value.Height));
+        buffered.Position = 0;
+
+        var storageKey = await fileStorage.SaveAsync(buffered, imageFileName, imageContentType, ct);
 
         var ad = new CommercialAd
         {
@@ -163,8 +175,8 @@ public class CommercialAdService(IUnitOfWork uow, IFileStorage fileStorage, ICon
 
         var package = await uow.Repository<CommercialAdPackage>().FindAsync(
             p => p.Id == dto.CommercialAdPackageId && p.OfficeId == ad.OfficeId, ct: ct);
-        if (package is null) return ServiceResult<CommercialAdDto>.NotFound("الباقة غير موجودة.");
-        if (!package.IsActive) return ServiceResult<CommercialAdDto>.Invalid("هذه الباقة متوقفة ولا يمكن استخدامها حاليًا.");
+        if (package is null) return ServiceResult<CommercialAdDto>.NotFound("الباقة دي مش موجودة.");
+        if (!package.IsActive) return ServiceResult<CommercialAdDto>.Invalid("الباقة دي متوقفة ومينفعش تستخدمها دلوقتي.");
 
         var packageChanged = ad.CommercialAdPackageId != dto.CommercialAdPackageId;
         ad.ApplyFrom(dto);
@@ -198,7 +210,7 @@ public class CommercialAdService(IUnitOfWork uow, IFileStorage fileStorage, ICon
         uow.Repository<CommercialAd>().Update(ad);
 
         await notificationService.CreateForOfficeMembersWithPermissionAsync(
-            ad.OfficeId, ["commercialads.approve"], "CommercialAd.Submitted", $"إعلان تجاري جديد قُدّم للمراجعة: \"{ad.Title}\".", nameof(CommercialAd), ad.Id, ct);
+            ad.OfficeId, ["commercialads.approve"], "CommercialAd.Submitted", $"إعلان تجاري جديد اتبعت للمراجعة: \"{ad.Title}\".", nameof(CommercialAd), ad.Id, ct);
 
         await uow.SaveChangesAsync(ct);
 

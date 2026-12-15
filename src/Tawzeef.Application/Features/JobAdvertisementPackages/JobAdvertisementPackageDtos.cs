@@ -25,7 +25,7 @@ public class UpdateJobAdvertisementPackageDto
     public decimal Price { get; set; }
 
     /// <summary>Null means unlimited.</summary>
-    [Range(1, 100_000, ErrorMessage = "عدد السير الذاتية لازم يكون رقم موجب.")]
+    [Range(1, 100_000, ErrorMessage = "عدد السير الذاتية لازم يكون أكبر من صفر.")]
     public int? CvViewLimit { get; set; }
 
     [Range(1, 365, ErrorMessage = "مدة الباقة لازم تكون بين يوم و365 يوم.")]

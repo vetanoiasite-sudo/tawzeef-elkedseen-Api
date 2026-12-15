@@ -82,15 +82,15 @@ public class AuthService(
             ct: ct);
         var otp = candidates.OrderByDescending(o => o.ExpiresAt).FirstOrDefault();
 
-        if (otp is null) return ServiceResult<OtpVerifiedDto>.Invalid("لا يوجد رمز نشط لهذا الرقم — اطلب رمزًا جديدًا.");
-        if (otp.AttemptCount >= MaxOtpAttempts) return ServiceResult<OtpVerifiedDto>.Invalid("عدد المحاولات كبير جدًا — اطلب رمزًا جديدًا.");
+        if (otp is null) return ServiceResult<OtpVerifiedDto>.Invalid("مفيش رمز شغال للرقم ده — اطلب رمز جديد.");
+        if (otp.AttemptCount >= MaxOtpAttempts) return ServiceResult<OtpVerifiedDto>.Invalid("حاولت كتير أوي — اطلب رمز جديد.");
 
         if (otp.CodeHash != Hash(dto.Code.Trim()))
         {
             otp.AttemptCount++;
             uow.Repository<OtpVerification>().Update(otp);
             await uow.SaveChangesAsync(ct);
-            return ServiceResult<OtpVerifiedDto>.Invalid("الرمز غير صحيح.");
+            return ServiceResult<OtpVerifiedDto>.Invalid("الرمز مش صحيح.");
         }
 
         otp.ConsumedAt = DateTime.UtcNow;
@@ -121,7 +121,7 @@ public class AuthService(
         }, ct);
         await uow.SaveChangesAsync(ct);
 
-        await emailSender.SendAsync(email, "رمز تأكيد البريد الإلكتروني", $"رمز التأكيد الخاص بك هو: {code}");
+        await emailSender.SendAsync(email, "رمز تأكيد البريد الإلكتروني", $"رمز التأكيد بتاعك: {code}");
         return ServiceResult.Success();
     }
 
@@ -134,15 +134,15 @@ public class AuthService(
             ct: ct);
         var otp = candidates.OrderByDescending(o => o.ExpiresAt).FirstOrDefault();
 
-        if (otp is null) return ServiceResult<OtpVerifiedDto>.Invalid("لا يوجد رمز نشط لهذا البريد الإلكتروني — اطلب رمزًا جديدًا.");
-        if (otp.AttemptCount >= MaxOtpAttempts) return ServiceResult<OtpVerifiedDto>.Invalid("عدد المحاولات كبير جدًا — اطلب رمزًا جديدًا.");
+        if (otp is null) return ServiceResult<OtpVerifiedDto>.Invalid("مفيش رمز شغال للبريد الإلكتروني ده — اطلب رمز جديد.");
+        if (otp.AttemptCount >= MaxOtpAttempts) return ServiceResult<OtpVerifiedDto>.Invalid("حاولت كتير أوي — اطلب رمز جديد.");
 
         if (otp.CodeHash != Hash(dto.Code.Trim()))
         {
             otp.AttemptCount++;
             uow.Repository<OtpVerification>().Update(otp);
             await uow.SaveChangesAsync(ct);
-            return ServiceResult<OtpVerifiedDto>.Invalid("الرمز غير صحيح.");
+            return ServiceResult<OtpVerifiedDto>.Invalid("الرمز مش صحيح.");
         }
 
         otp.ConsumedAt = DateTime.UtcNow;
@@ -199,10 +199,10 @@ public class AuthService(
                 && o.VerifiedTokenUsedAt == null
                 && o.VerifiedTokenExpiresAt > DateTime.UtcNow,
             ct: ct);
-        if (otp is null) return ServiceResult.Invalid("يجب تأكيد البريد الإلكتروني أولًا.");
+        if (otp is null) return ServiceResult.Invalid("لازم تأكّد البريد الإلكتروني الأول.");
 
         var user = await userManager.FindByEmailAsync(email);
-        if (user is null) return ServiceResult.NotFound("لا يوجد حساب بهذا البريد الإلكتروني.");
+        if (user is null) return ServiceResult.NotFound("مفيش حساب بالبريد الإلكتروني ده.");
 
         // Not GeneratePasswordResetTokenAsync/ResetPasswordAsync — see ResetPasswordDto's doc
         // comment. RemovePasswordAsync + AddPasswordAsync needs no token provider.
@@ -241,7 +241,7 @@ public class AuthService(
                 && o.VerifiedTokenUsedAt == null
                 && o.VerifiedTokenExpiresAt > DateTime.UtcNow,
             ct: ct);
-        if (otp is null) return "يجب تأكيد البريد الإلكتروني أولًا.";
+        if (otp is null) return "لازم تأكّد البريد الإلكتروني الأول.";
 
         otp.VerifiedTokenUsedAt = DateTime.UtcNow;
         uow.Repository<OtpVerification>().Update(otp);
@@ -268,18 +268,18 @@ public class AuthService(
             return ServiceResult<AuthResultDto>.Invalid("لازم توافق على الشروط والأحكام وسياسة الخصوصية.");
 
         if (await userManager.FindByNameAsync(phoneNumber) is not null)
-            return ServiceResult<AuthResultDto>.Conflict("رقم الهاتف هذا مسجل بالفعل.");
+            return ServiceResult<AuthResultDto>.Conflict("رقم الهاتف ده متسجل قبل كده.");
 
         var email = dto.Email.Trim();
         if (await userManager.FindByEmailAsync(email) is not null)
-            return ServiceResult<AuthResultDto>.Conflict("هذا البريد الإلكتروني مسجل بالفعل.");
+            return ServiceResult<AuthResultDto>.Conflict("البريد الإلكتروني ده متسجل قبل كده.");
 
         var otpError = await ConsumeEmailOtpTokenAsync(email, dto.OtpToken.Trim(), ct);
         if (otpError is not null) return ServiceResult<AuthResultDto>.Invalid(otpError);
 
         var nationalId = dto.NationalId.Trim();
         if (await uow.Repository<JobSeekerProfile>().FindAsync(p => p.NationalId == nationalId, ct: ct) is not null)
-            return ServiceResult<AuthResultDto>.Conflict("هذا الرقم القومي مسجل بالفعل.");
+            return ServiceResult<AuthResultDto>.Conflict("الرقم القومي ده متسجل قبل كده.");
 
         var user = new ApplicationUser
         {
@@ -358,11 +358,11 @@ public class AuthService(
         if (contactError is not null) return ServiceResult<AuthResultDto>.Invalid(contactError);
 
         if (await userManager.FindByNameAsync(phoneNumber) is not null)
-            return ServiceResult<AuthResultDto>.Conflict("رقم الهاتف هذا مسجل بالفعل.");
+            return ServiceResult<AuthResultDto>.Conflict("رقم الهاتف ده متسجل قبل كده.");
 
         var email = dto.Email.Trim();
         if (await userManager.FindByEmailAsync(email) is not null)
-            return ServiceResult<AuthResultDto>.Conflict("هذا البريد الإلكتروني مسجل بالفعل.");
+            return ServiceResult<AuthResultDto>.Conflict("البريد الإلكتروني ده متسجل قبل كده.");
 
         var otpError = await ConsumeEmailOtpTokenAsync(email, dto.OtpToken.Trim(), ct);
         if (otpError is not null) return ServiceResult<AuthResultDto>.Invalid(otpError);
@@ -448,11 +448,11 @@ public class AuthService(
             return ServiceResult<AuthResultDto>.Invalid("لازم توافق على الشروط والأحكام وسياسة الخصوصية.");
 
         if (await userManager.FindByNameAsync(phoneNumber) is not null)
-            return ServiceResult<AuthResultDto>.Conflict("رقم الهاتف هذا مسجل بالفعل.");
+            return ServiceResult<AuthResultDto>.Conflict("رقم الهاتف ده متسجل قبل كده.");
 
         var email = dto.Email.Trim();
         if (await userManager.FindByEmailAsync(email) is not null)
-            return ServiceResult<AuthResultDto>.Conflict("هذا البريد الإلكتروني مسجل بالفعل.");
+            return ServiceResult<AuthResultDto>.Conflict("البريد الإلكتروني ده متسجل قبل كده.");
 
         var otpError = await ConsumeEmailOtpTokenAsync(email, dto.OtpToken.Trim(), ct);
         if (otpError is not null) return ServiceResult<AuthResultDto>.Invalid(otpError);
@@ -516,14 +516,14 @@ public class AuthService(
         // doc comment).
         var invite = await uow.Repository<OfficeStaffInvite>().FindAsync(
             i => i.InviteToken == dto.InviteToken && i.AcceptedAt == null, ct: ct);
-        if (invite is null) return ServiceResult<AuthResultDto>.NotFound("دعوة غير صالحة أو تم قبولها بالفعل.");
+        if (invite is null) return ServiceResult<AuthResultDto>.NotFound("الدعوة دي مش صحيحة أو اتقبلت قبل كده.");
         if (invite.ExpiresAt < DateTime.UtcNow)
-            return ServiceResult<AuthResultDto>.Invalid("انتهت صلاحية رابط الدعوة — اطلب من مدير الخدمة أو مسئول الصلاحيات دعوة جديدة.");
+            return ServiceResult<AuthResultDto>.Invalid("رابط الدعوة صلاحيته خلصت — اطلب من مدير الخدمة أو مسئول الصلاحيات دعوة جديدة.");
 
         // Re-check (InviteAsync already checked this when the invite was created, up to 7 days
         // ago — someone else could have registered with this email in the meantime).
         if (await userManager.FindByEmailAsync(invite.Email) is not null)
-            return ServiceResult<AuthResultDto>.Conflict("هذا البريد الإلكتروني مسجل بالفعل.");
+            return ServiceResult<AuthResultDto>.Conflict("البريد الإلكتروني ده متسجل قبل كده.");
 
         var user = new ApplicationUser
         {
@@ -631,7 +631,7 @@ public class AuthService(
                 user = await userManager.FindByIdAsync(profile.UserId.ToString());
             }
         }
-        const string wrongCredentials = "البريد الإلكتروني/الرقم القومي أو كلمة المرور غير صحيحة.";
+        const string wrongCredentials = "البريد الإلكتروني/الرقم القومي أو كلمة المرور مش صحيحة.";
         if (user is null) return ServiceResult<AuthResultDto>.Invalid(wrongCredentials);
 
         // Confirmed 2026-12-03: lockout after 5 wrong passwords (InfrastructureDI's Lockout
@@ -647,7 +647,7 @@ public class AuthService(
         await userManager.ResetAccessFailedCountAsync(user);
 
         if (user.AccountStatus != AccountStatus.Active)
-            return ServiceResult<AuthResultDto>.Forbidden("هذا الحساب غير مفعّل.");
+            return ServiceResult<AuthResultDto>.Forbidden("الحساب ده مش متفعّل.");
 
         var membership = await uow.Repository<Tawzeef.Domain.Entities.Offices.UserOfficeMembership>().FindAsync(
             m => m.UserId == user.Id && m.MembershipStatus == MembershipStatus.Active, ct: ct);

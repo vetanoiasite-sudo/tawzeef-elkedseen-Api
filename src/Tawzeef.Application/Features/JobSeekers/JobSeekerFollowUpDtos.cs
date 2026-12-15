@@ -5,13 +5,13 @@ namespace Tawzeef.Application.Features.JobSeekers;
 
 public class RespondEmploymentCheckDto
 {
-    [Required(ErrorMessage = "لازم تحدد لو لقيت شغل أو لا.")]
+    [Required(ErrorMessage = "لازم تحدد لقيت شغل ولا لأ.")]
     public bool FoundJob { get; set; }
 }
 
 public class RespondHiringFollowUpDto
 {
-    [Required(ErrorMessage = "لازم تحدد لو إنت لسه شغال أو لا.")]
+    [Required(ErrorMessage = "لازم تحدد إنت لسه شغال ولا لأ.")]
     public bool StillEmployed { get; set; }
 
     [MaxLength(2000, ErrorMessage = "الملاحظات طويلة أكتر من اللازم.")]

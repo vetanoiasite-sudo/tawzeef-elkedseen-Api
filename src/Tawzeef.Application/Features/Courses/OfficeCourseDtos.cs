@@ -95,13 +95,13 @@ public class SaveOfficeCourseDto
 
     public DateOnly? RegistrationDeadline { get; set; }
 
-    [Range(0, 1_000_000, ErrorMessage = "السعر غير صحيح.")]
+    [Range(0, 1_000_000, ErrorMessage = "السعر مش صحيح.")]
     public decimal? Price { get; set; }
 
     [MaxLength(300, ErrorMessage = "ملاحظة السعر طويلة أكتر من اللازم.")]
     public string? PriceNote { get; set; }
 
-    [Range(1, 100_000, ErrorMessage = "عدد الأماكن غير صحيح.")]
+    [Range(1, 100_000, ErrorMessage = "عدد الأماكن مش صحيح.")]
     public int? Seats { get; set; }
 
     public bool HasCertificate { get; set; }

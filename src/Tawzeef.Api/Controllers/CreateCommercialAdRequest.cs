@@ -19,7 +19,7 @@ public class CreateCommercialAdRequest
     public string Title { get; set; } = string.Empty;
 
     // [Url] accepts only http://, https:// and ftp:// — no script/data links reach the public page.
-    [MaxLength(2000, ErrorMessage = "الرابط طويل أكتر من اللازم."), Url(ErrorMessage = "الرابط ده غير صالح — لازم يبدأ بـ http:// أو https://.")]
+    [MaxLength(2000, ErrorMessage = "الرابط طويل أكتر من اللازم."), Url(ErrorMessage = "الرابط ده مش صحيح — لازم يبدأ بـ http:// أو https://.")]
     public string? ClickThroughUrl { get; set; }
 
     public IFormFile Image { get; set; } = null!;

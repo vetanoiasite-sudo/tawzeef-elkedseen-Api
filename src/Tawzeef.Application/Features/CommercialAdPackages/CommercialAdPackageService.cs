@@ -25,7 +25,7 @@ public class CommercialAdPackageService(IUnitOfWork uow) : ICommercialAdPackageS
     {
         var package = await uow.Repository<CommercialAdPackage>().FindAsync(
             p => p.Id == id && p.OfficeId == officeId && p.IsActive, ct: ct);
-        if (package is null) return ServiceResult<CommercialAdPackageDto>.NotFound("الباقة غير موجودة.");
+        if (package is null) return ServiceResult<CommercialAdPackageDto>.NotFound("الباقة دي مش موجودة.");
 
         package.ApplyUpdate(dto);
         package.ModifiedBy = userId;

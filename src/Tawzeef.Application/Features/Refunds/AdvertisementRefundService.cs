@@ -51,7 +51,7 @@ public class AdvertisementRefundService(
         var employer = await uow.Repository<Employer>().FindAsync(e => e.Id == ad.EmployerId, ct: ct);
         if (employer is not null)
             await notificationService.CreateAsync(ad.OfficeId, employer.UserId, "JobAdvertisement.Refunded",
-                $"تم استرداد {FormatMoney(refundResult.Data!.Amount, refundResult.Data.Currency)} من فلوس إعلانك \"{ad.Title}\"، والإعلان اتقفل.",
+                $"اترجعلك {FormatMoney(refundResult.Data!.Amount, refundResult.Data.Currency)} من فلوس إعلانك \"{ad.Title}\"، والإعلان اتقفل.",
                 nameof(JobAdvertisement), ad.Id, ct);
 
         await uow.SaveChangesAsync(ct);
@@ -85,7 +85,7 @@ public class AdvertisementRefundService(
         var advertiser = await uow.Repository<Advertiser>().FindAsync(a => a.Id == ad.AdvertiserId, ct: ct);
         if (advertiser is not null)
             await notificationService.CreateAsync(ad.OfficeId, advertiser.UserId, "CommercialAd.Refunded",
-                $"تم استرداد {FormatMoney(refundResult.Data!.Amount, refundResult.Data.Currency)} من فلوس إعلانك التجاري \"{ad.Title}\"، والإعلان اتقفل.",
+                $"اترجعلك {FormatMoney(refundResult.Data!.Amount, refundResult.Data.Currency)} من فلوس إعلانك التجاري \"{ad.Title}\"، والإعلان اتقفل.",
                 nameof(CommercialAd), ad.Id, ct);
 
         await uow.SaveChangesAsync(ct);
@@ -126,10 +126,10 @@ public class AdvertisementRefundService(
             return ServiceResult<RefundDto>.Invalid($"المبلغ اللي هيترجع أكبر من المدفوع ({FormatMoney(paid, currency)}).");
 
         if (!ReceiptAllowedMimeTypes.Contains(receiptContentType, StringComparer.OrdinalIgnoreCase))
-            return ServiceResult<RefundDto>.Invalid("نوع الملف غير مدعوم — يُسمح فقط بـ PDF وJPG وPNG.");
+            return ServiceResult<RefundDto>.Invalid("نوع الملف ده مش مدعوم — مسموح بس بـ PDF وJPG وPNG.");
         var maxSizeBytes = configuration.GetValue<long?>("Uploads:MaxFileSizeBytes") ?? DefaultMaxFileSizeBytes;
         if (receiptFileSizeBytes <= 0 || receiptFileSizeBytes > maxSizeBytes)
-            return ServiceResult<RefundDto>.Invalid($"حجم الملف كبير جدًا — الحد الأقصى {maxSizeBytes / (1024 * 1024)} ميجابايت.");
+            return ServiceResult<RefundDto>.Invalid($"حجم الملف كبير أوي — الحد الأقصى {maxSizeBytes / (1024 * 1024)} ميجابايت.");
 
         var storageKey = await fileStorage.SaveAsync(receiptContent, receiptFileName, receiptContentType, ct);
         var refund = new AdvertisementRefund

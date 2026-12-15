@@ -60,7 +60,7 @@ public class SuggestionReviewService(IUnitOfWork uow, INotificationService notif
         if (suggestion is null) return ServiceResult<SuggestionDto>.NotFound("الاقتراح ده مش موجود.");
 
         if (suggestion.Status is not (SuggestionStatus.New or SuggestionStatus.UnderReview))
-            return ServiceResult<SuggestionDto>.Conflict("تم الرد على الاقتراح ده بالفعل.");
+            return ServiceResult<SuggestionDto>.Conflict("الاقتراح ده اترد عليه قبل كده.");
 
         suggestion.Status = SuggestionStatus.Responded;
         suggestion.OfficeNotes = officeNotes.Trim();
@@ -70,7 +70,7 @@ public class SuggestionReviewService(IUnitOfWork uow, INotificationService notif
         // what the office actually replied — OfficeNotes is exactly that reply.
         await notificationService.CreateAsync(
             officeId, suggestion.SubmittedByUserId, "Suggestion.Responded",
-            $"تم الرد على اقتراحك: {suggestion.OfficeNotes}", nameof(Suggestion), suggestion.Id, ct);
+            $"المكتب رد على اقتراحك: {suggestion.OfficeNotes}", nameof(Suggestion), suggestion.Id, ct);
 
         await uow.SaveChangesAsync(ct);
 

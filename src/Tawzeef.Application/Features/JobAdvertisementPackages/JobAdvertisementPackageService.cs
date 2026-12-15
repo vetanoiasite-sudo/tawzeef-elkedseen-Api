@@ -26,7 +26,7 @@ public class JobAdvertisementPackageService(IUnitOfWork uow) : IJobAdvertisement
     {
         var package = await uow.Repository<JobAdvertisementPackage>().FindAsync(
             p => p.Id == id && p.OfficeId == officeId && p.IsActive, ct: ct);
-        if (package is null) return ServiceResult<JobAdvertisementPackageDto>.NotFound("الباقة غير موجودة.");
+        if (package is null) return ServiceResult<JobAdvertisementPackageDto>.NotFound("الباقة دي مش موجودة.");
 
         package.ApplyUpdate(dto);
         package.ModifiedBy = userId;

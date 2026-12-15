@@ -62,7 +62,7 @@ public class InterviewService(IUnitOfWork uow, INotificationService notification
                 : $" في {interview.LocationOrMeetingDetails}";
             await notificationService.CreateAsync(
                 application.OfficeId, jobSeeker.UserId, "Interview.Scheduled",
-                $"تم تحديد موعد مقابلة لك بخصوص وظيفة \"{ad?.Title}\" بتاريخ {when}{whereSuffix}.",
+                $"اتحددلك ميعاد مقابلة لوظيفة \"{ad?.Title}\" يوم {when}{whereSuffix}.",
                 nameof(Interview), interview.Id, ct);
         }
 

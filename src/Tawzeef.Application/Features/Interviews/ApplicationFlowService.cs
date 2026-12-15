@@ -134,7 +134,7 @@ public class ApplicationFlowService(IUnitOfWork uow, INotificationService notifi
             await ApplicationStages.SetAsync(uow, application, EmployerApplicationOutcome.ContactedInterviewScheduled, userId, ApplicationActorRole.Employer, ct: ct);
             if (seeker is not null)
                 await notifications.CreateAsync(application.OfficeId, seeker.UserId, "Interview.Scheduled",
-                    $"تم تحديد مقابلة لك لوظيفة \"{ad!.Title}\" يوم {whenText} في {place}. بالتوفيق!",
+                    $"اتحددلك مقابلة لوظيفة \"{ad!.Title}\" يوم {whenText} في {place}. بالتوفيق!",
                     nameof(JobApplication), application.Id, ct);
         }
 

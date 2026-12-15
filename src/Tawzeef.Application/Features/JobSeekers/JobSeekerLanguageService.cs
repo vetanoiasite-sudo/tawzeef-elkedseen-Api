@@ -10,7 +10,7 @@ public class JobSeekerLanguageService(IUnitOfWork uow) : IJobSeekerLanguageServi
     public async Task<ServiceResult<List<JobSeekerLanguageDto>>> GetMyLanguagesAsync(Guid userId, CancellationToken ct = default)
     {
         var profile = await uow.Repository<JobSeekerProfile>().FindAsync(p => p.UserId == userId, ct: ct);
-        if (profile is null) return ServiceResult<List<JobSeekerLanguageDto>>.NotFound("لا يوجد ملف باحث عن عمل لهذا المستخدم.");
+        if (profile is null) return ServiceResult<List<JobSeekerLanguageDto>>.NotFound("مفيش ملف باحث عن عمل مربوط بالمستخدم ده.");
 
         var languages = await uow.Repository<JobSeekerLanguage>().ListAsync(l => l.JobSeekerId == profile.Id && l.IsActive, ct: ct);
         return ServiceResult<List<JobSeekerLanguageDto>>.Success(
@@ -20,7 +20,7 @@ public class JobSeekerLanguageService(IUnitOfWork uow) : IJobSeekerLanguageServi
     public async Task<ServiceResult<JobSeekerLanguageDto>> CreateAsync(Guid userId, CreateJobSeekerLanguageDto dto, CancellationToken ct = default)
     {
         var profile = await uow.Repository<JobSeekerProfile>().FindAsync(p => p.UserId == userId, ct: ct);
-        if (profile is null) return ServiceResult<JobSeekerLanguageDto>.NotFound("لا يوجد ملف باحث عن عمل لهذا المستخدم.");
+        if (profile is null) return ServiceResult<JobSeekerLanguageDto>.NotFound("مفيش ملف باحث عن عمل مربوط بالمستخدم ده.");
 
         var (otherLanguageName, error) = ResolveOtherLanguageName(dto);
         if (error is not null) return ServiceResult<JobSeekerLanguageDto>.Invalid(error);
@@ -48,7 +48,7 @@ public class JobSeekerLanguageService(IUnitOfWork uow) : IJobSeekerLanguageServi
     public async Task<ServiceResult<JobSeekerLanguageDto>> UpdateAsync(Guid userId, Guid id, UpdateJobSeekerLanguageDto dto, CancellationToken ct = default)
     {
         var language = await FindOwnLanguageAsync(userId, id, ct);
-        if (language is null) return ServiceResult<JobSeekerLanguageDto>.NotFound("اللغة غير موجودة.");
+        if (language is null) return ServiceResult<JobSeekerLanguageDto>.NotFound("اللغة دي مش موجودة.");
 
         var (otherLanguageName, error) = ResolveOtherLanguageName(dto);
         if (error is not null) return ServiceResult<JobSeekerLanguageDto>.Invalid(error);
@@ -72,7 +72,7 @@ public class JobSeekerLanguageService(IUnitOfWork uow) : IJobSeekerLanguageServi
     public async Task<ServiceResult> DeleteAsync(Guid userId, Guid id, CancellationToken ct = default)
     {
         var language = await FindOwnLanguageAsync(userId, id, ct);
-        if (language is null) return ServiceResult.NotFound("اللغة غير موجودة.");
+        if (language is null) return ServiceResult.NotFound("اللغة دي مش موجودة.");
 
         language.IsActive = false;
         language.ModifiedBy = userId;

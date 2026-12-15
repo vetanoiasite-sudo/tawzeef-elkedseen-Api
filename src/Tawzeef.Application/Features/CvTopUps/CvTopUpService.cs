@@ -165,10 +165,10 @@ public class CvTopUpService(
             return ServiceResult<CvTopUpDto>.Conflict("الإعلان ده اتقفل — ارفض الطلب بدل ما تأكده.");
 
         if (!ReceiptAllowedMimeTypes.Contains(receiptContentType, StringComparer.OrdinalIgnoreCase))
-            return ServiceResult<CvTopUpDto>.Invalid("نوع الملف غير مدعوم — يُسمح فقط بـ PDF وJPG وPNG.");
+            return ServiceResult<CvTopUpDto>.Invalid("نوع الملف ده مش مدعوم — مسموح بس بـ PDF وJPG وPNG.");
         var maxSizeBytes = configuration.GetValue<long?>("Uploads:MaxFileSizeBytes") ?? DefaultMaxFileSizeBytes;
         if (receiptFileSizeBytes <= 0 || receiptFileSizeBytes > maxSizeBytes)
-            return ServiceResult<CvTopUpDto>.Invalid($"حجم الملف كبير جدًا — الحد الأقصى {maxSizeBytes / (1024 * 1024)} ميجابايت.");
+            return ServiceResult<CvTopUpDto>.Invalid($"حجم الملف كبير أوي — الحد الأقصى {maxSizeBytes / (1024 * 1024)} ميجابايت.");
 
         JobAdvertisementPackage? package = null;
         if (topUp.Kind == CvTopUpKind.PackageUpgrade)
@@ -217,7 +217,7 @@ public class CvTopUpService(
             var daysText = topUp.ExtraDays > 0 ? $"، والإعلان زاد {topUp.ExtraDays} يوم" : string.Empty;
             await notifications.CreateAsync(
                 ad.OfficeId, employer.UserId, "JobAdvertisement.CvTopUpPaid",
-                $"تم تأكيد سداد طلب زيادة الـ CVs لإعلان \"{ad.Title}\" — {limitText}{daysText}.",
+                $"المكتب أكّد سداد طلب زيادة الـ CVs لإعلان \"{ad.Title}\" — {limitText}{daysText}.",
                 nameof(JobAdvertisement), ad.Id, ct);
         }
 
