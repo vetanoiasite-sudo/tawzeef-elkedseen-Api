@@ -61,12 +61,7 @@ public class CommercialAdService(IUnitOfWork uow, IFileStorage fileStorage, ICon
         var (ad, error) = await LoadMineAsync(userId, id, ct);
         if (error is not null) return ServiceResult<CommercialAdDto>.NotFound(error);
 
-        var payment = await uow.Repository<CommercialAdPayment>().FindAsync(p => p.CommercialAdId == ad!.Id, ct: ct);
-        var office = await uow.Repository<EmploymentOffice>().FindAsync(o => o.Id == ad!.OfficeId, ct: ct);
-        var package = await LoadPackageAsync(ad!.CommercialAdPackageId, ct);
-        return ServiceResult<CommercialAdDto>.Success(ad!.ToDto(
-            payment, officeName: office?.ArName ?? office?.Name, package: package,
-            officePaymentContactPhone: office?.PaymentContactPhone));
+        return ServiceResult<CommercialAdDto>.Success(await BuildDtoAsync(ad!, ct));
     }
 
     public async Task<ServiceResult<IReadOnlyList<CommercialAdPackageDto>>> ListActivePackagesAsync(CancellationToken ct = default)
@@ -162,7 +157,7 @@ public class CommercialAdService(IUnitOfWork uow, IFileStorage fileStorage, ICon
             throw;
         }
 
-        return ServiceResult<CommercialAdDto>.Success(ad.ToDto(package: package));
+        return ServiceResult<CommercialAdDto>.Success(await BuildDtoAsync(ad, ct));
     }
 
     public async Task<ServiceResult<CommercialAdDto>> UpdateAsync(Guid userId, Guid id, UpdateCommercialAdDto dto, CancellationToken ct = default)
@@ -191,7 +186,7 @@ public class CommercialAdService(IUnitOfWork uow, IFileStorage fileStorage, ICon
         uow.Repository<CommercialAd>().Update(ad);
         await uow.SaveChangesAsync(ct);
 
-        return ServiceResult<CommercialAdDto>.Success(ad.ToDto(package: package));
+        return ServiceResult<CommercialAdDto>.Success(await BuildDtoAsync(ad, ct));
     }
 
     public async Task<ServiceResult<CommercialAdDto>> SubmitForReviewAsync(Guid userId, Guid id, CancellationToken ct = default)
@@ -214,7 +209,7 @@ public class CommercialAdService(IUnitOfWork uow, IFileStorage fileStorage, ICon
 
         await uow.SaveChangesAsync(ct);
 
-        return ServiceResult<CommercialAdDto>.Success(ad.ToDto(package: await LoadPackageAsync(ad.CommercialAdPackageId, ct)));
+        return ServiceResult<CommercialAdDto>.Success(await BuildDtoAsync(ad, ct));
     }
 
     public async Task<ServiceResult<List<PublicCommercialAdDto>>> ListPublicAsync(CommercialAdPlacement placement, CancellationToken ct = default)
@@ -261,6 +256,17 @@ public class CommercialAdService(IUnitOfWork uow, IFileStorage fileStorage, ICon
     }
 
     private Task<CommercialAdImageFileDto> OpenImageAsync(CommercialAd ad, CancellationToken ct) => OpenImageAsync(ad, fileStorage, ct);
+
+    /// <summary>The one full advertiser-side view of an ad (2026-12-15 E2E): get, create, edit and
+    /// submit all answer with it, so the office name and payment don't vanish after an action.</summary>
+    private async Task<CommercialAdDto> BuildDtoAsync(CommercialAd ad, CancellationToken ct)
+    {
+        var payment = await uow.Repository<CommercialAdPayment>().FindAsync(p => p.CommercialAdId == ad.Id, ct: ct);
+        var office = await uow.Repository<EmploymentOffice>().FindAsync(o => o.Id == ad.OfficeId, ct: ct);
+        var package = await LoadPackageAsync(ad.CommercialAdPackageId, ct);
+        return ad.ToDto(payment, officeName: office?.ArName ?? office?.Name, package: package,
+            officePaymentContactPhone: office?.PaymentContactPhone);
+    }
 
     private async Task<(CommercialAd? Ad, string? Error)> LoadMineAsync(Guid userId, Guid id, CancellationToken ct)
     {

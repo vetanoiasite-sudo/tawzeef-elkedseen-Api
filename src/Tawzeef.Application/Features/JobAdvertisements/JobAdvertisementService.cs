@@ -78,17 +78,7 @@ public class JobAdvertisementService(IUnitOfWork uow, INotificationService notif
         var (ad, error) = await LoadMineAsync(userId, id, ct);
         if (error is not null) return ServiceResult<JobAdvertisementDto>.NotFound(error);
 
-        var payment = await uow.Repository<AdvertisementPayment>().FindAsync(p => p.JobAdvertisementId == ad!.Id, ct: ct);
-        var office = await uow.Repository<EmploymentOffice>().FindAsync(o => o.Id == ad!.OfficeId, ct: ct);
-        var categoryName = await GetCategoryNameAsync(ad!.CategoryId, ct);
-        var package = await LoadPackageAsync(ad.JobAdvertisementPackageId, ct);
-        var languages = await JobAdvertisementRequirements.LoadLanguagesAsync(uow, ad.Id, ct);
-        var dto = ad.ToDto(payment, categoryName: categoryName, officeName: office?.ArName ?? office?.Name,
-            package: package, officePaymentContactPhone: office?.PaymentContactPhone, languages: languages);
-        // 2026-12-08: which company account posted it (owner or a staff member).
-        if (ad.CreatedBy is { } createdBy)
-            dto.CreatedByName = (await uow.Repository<Domain.Identity.ApplicationUser>().FindAsync(u => u.Id == createdBy, ct: ct))?.FullName;
-        return ServiceResult<JobAdvertisementDto>.Success(dto);
+        return ServiceResult<JobAdvertisementDto>.Success(await BuildDtoAsync(ad!, ct));
     }
 
     public async Task<ServiceResult<JobAdvertisementDto>> CreateAsync(Guid userId, CreateJobAdvertisementDto dto, CancellationToken ct = default)
@@ -129,9 +119,7 @@ public class JobAdvertisementService(IUnitOfWork uow, INotificationService notif
         await uow.Repository<JobAdvertisement>().AddAsync(ad, ct);
         await uow.SaveChangesAsync(ct);
 
-        var languages = await JobAdvertisementRequirements.LoadLanguagesAsync(uow, ad.Id, ct);
-        return ServiceResult<JobAdvertisementDto>.Success(
-            ad.ToDto(categoryName: requirements!.Category.Name, package: package, languages: languages));
+        return ServiceResult<JobAdvertisementDto>.Success(await BuildDtoAsync(ad, ct));
     }
 
     public async Task<ServiceResult<JobAdvertisementDto>> UpdateAsync(Guid userId, Guid id, UpdateJobAdvertisementDto dto, CancellationToken ct = default)
@@ -187,10 +175,7 @@ public class JobAdvertisementService(IUnitOfWork uow, INotificationService notif
         uow.Repository<JobAdvertisement>().Update(ad);
         await uow.SaveChangesAsync(ct);
 
-        var payment = await uow.Repository<AdvertisementPayment>().FindAsync(p => p.JobAdvertisementId == ad.Id, ct: ct);
-        var languages = await JobAdvertisementRequirements.LoadLanguagesAsync(uow, ad.Id, ct);
-        return ServiceResult<JobAdvertisementDto>.Success(
-            ad.ToDto(payment, categoryName: requirements!.Category.Name, package: package, languages: languages));
+        return ServiceResult<JobAdvertisementDto>.Success(await BuildDtoAsync(ad, ct));
     }
 
     public async Task<ServiceResult<JobAdvertisementDto>> SubmitForReviewAsync(Guid userId, Guid id, CancellationToken ct = default)
@@ -305,11 +290,25 @@ public class JobAdvertisementService(IUnitOfWork uow, INotificationService notif
         return ServiceResult<JobAdvertisementDto>.Success(await BuildDtoAsync(renewed, ct));
     }
 
-    private async Task<JobAdvertisementDto> BuildDtoAsync(JobAdvertisement ad, CancellationToken ct) =>
-        ad.ToDto(
+    /// <summary>The one full company-side view of an ad (2026-12-15 E2E): every company endpoint
+    /// that returns an ad (get, create, edit, submit, close, renew) answers with the same complete
+    /// DTO, so the page never loses the office name, the payment or "اللي عمل الإعلان" right
+    /// after an action and only gets them back on reload.</summary>
+    private async Task<JobAdvertisementDto> BuildDtoAsync(JobAdvertisement ad, CancellationToken ct)
+    {
+        var payment = await uow.Repository<AdvertisementPayment>().FindAsync(p => p.JobAdvertisementId == ad.Id, ct: ct);
+        var office = await uow.Repository<EmploymentOffice>().FindAsync(o => o.Id == ad.OfficeId, ct: ct);
+        var dto = ad.ToDto(payment,
             categoryName: await GetCategoryNameAsync(ad.CategoryId, ct),
+            officeName: office?.ArName ?? office?.Name,
             package: await LoadPackageAsync(ad.JobAdvertisementPackageId, ct),
+            officePaymentContactPhone: office?.PaymentContactPhone,
             languages: await JobAdvertisementRequirements.LoadLanguagesAsync(uow, ad.Id, ct));
+        // 2026-12-08: which company account posted it (owner or a staff member).
+        if (ad.CreatedBy is { } createdBy)
+            dto.CreatedByName = (await uow.Repository<Domain.Identity.ApplicationUser>().FindAsync(u => u.Id == createdBy, ct: ct))?.FullName;
+        return dto;
+    }
 
     private async Task<(JobAdvertisement? Ad, string? Error)> LoadMineAsync(Guid userId, Guid id, CancellationToken ct)
     {

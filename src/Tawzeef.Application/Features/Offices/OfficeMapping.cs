@@ -26,7 +26,9 @@ internal static class OfficeMapping
     public static PublicOfficeDto ToPublicDto(this EmploymentOffice e) => new()
     {
         Id = e.Id,
-        Name = e.Name,
+        // 2026-12-15 E2E: the sign-up office picker showed the English name while every other
+        // public screen (job ads, office pages) shows the Arabic one.
+        Name = string.IsNullOrWhiteSpace(e.ArName) ? e.Name : e.ArName,
         City = e.City,
         LogoUrl = FileVersion.Url($"/api/offices/{e.Id}/logo", e.LogoStorageKey),
     };
