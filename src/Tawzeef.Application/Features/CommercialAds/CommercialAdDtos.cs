@@ -115,6 +115,10 @@ public class CommercialAdDto
     /// one-time approval notification.</summary>
     public string? OfficePaymentContactPhone { get; set; }
 
+    /// <summary>2026-12-16 (product owner): an ad that went to the office can't be edited by the
+    /// advertiser — the page says to call the office instead, on this number. Advertiser view only.</summary>
+    public string? OfficePhone { get; set; }
+
     /// <summary>The package the advertiser picked at creation — present from the Draft stage
     /// onward, independent of payment status.</summary>
     public CommercialAdPackageDto? Package { get; set; }

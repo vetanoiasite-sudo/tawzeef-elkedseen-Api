@@ -72,11 +72,11 @@ public class JobAdvertisementPackageServiceTests
 
         var result = await service.UpdateAsync(officeId, Guid.NewGuid(), basic.Id, new UpdateJobAdvertisementPackageDto
         {
-            Price = 175, CvViewLimit = 25, DurationDays = 21,
+            Price = 175, CvViewLimit = 25, DurationDays = 18, // still under the advanced package (2026-12-16 order rule)
         });
 
         Assert.True(result.IsSuccess);
-        Assert.Equal((175m, 25, 21), (result.Data!.Price, result.Data.CvViewLimit, result.Data.DurationDays));
+        Assert.Equal((175m, 25, 18), (result.Data!.Price, result.Data.CvViewLimit, result.Data.DurationDays));
         Assert.Equal(("الباقة الأساسية", 1, "EGP"), (result.Data.Name, result.Data.Level, result.Data.Currency));
     }
 

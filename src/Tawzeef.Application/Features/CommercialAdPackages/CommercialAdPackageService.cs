@@ -27,6 +27,17 @@ public class CommercialAdPackageService(IUnitOfWork uow) : ICommercialAdPackageS
             p => p.Id == id && p.OfficeId == officeId && p.IsActive, ct: ct);
         if (package is null) return ServiceResult<CommercialAdPackageDto>.NotFound("الباقة دي مش موجودة.");
 
+        var others = await uow.Repository<CommercialAdPackage>().ListAsync(
+            p => p.OfficeId == officeId && p.IsActive && p.Id != package.Id, ct: ct);
+        static PackageOrder.Terms? TermsOf(CommercialAdPackage? p) =>
+            p is null ? null : new(p.Name, p.Price, p.Currency, p.DurationDays);
+        var orderError = PackageOrder.Check(
+            new(package.Name, dto.Price, package.Currency, dto.DurationDays),
+            TermsOf(others.Where(p => p.Level < package.Level).MaxBy(p => p.Level)),
+            TermsOf(others.Where(p => p.Level > package.Level).MinBy(p => p.Level)),
+            withCvs: false);
+        if (orderError is not null) return ServiceResult<CommercialAdPackageDto>.Invalid(orderError);
+
         package.ApplyUpdate(dto);
         package.ModifiedBy = userId;
         package.ModifiedDate = DateTime.UtcNow;

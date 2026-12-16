@@ -267,6 +267,7 @@ public class CommercialAdService(IUnitOfWork uow, IFileStorage fileStorage, ICon
         var package = await LoadPackageAsync(ad.CommercialAdPackageId, ct);
         var dto = ad.ToDto(payment, officeName: office?.ArName ?? office?.Name, package: package,
             officePaymentContactPhone: office?.PaymentContactPhone);
+        dto.OfficePhone = office?.Phone;
         // 2026-12-16: the advertiser sees the money the office gave back, not just "paid" on a closed ad.
         if (dto.Payment is not null && payment is not null)
             dto.Payment.Refund = await PayerRefunds.LoadAsync(uow, AdvertisementKind.Commercial, payment.Id, ct);
