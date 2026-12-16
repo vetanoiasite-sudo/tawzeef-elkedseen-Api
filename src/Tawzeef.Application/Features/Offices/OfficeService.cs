@@ -41,6 +41,13 @@ public class OfficeService(IUnitOfWork uow, IFileStorage fileStorage, IConfigura
         var office = await uow.Repository<EmploymentOffice>().GetByIdAsync(id, ct);
         if (office is null) return ServiceResult<OfficeDto>.NotFound("المكتب ده مش موجود.");
 
+        string? paymentContactPhone = null;
+        if (!string.IsNullOrWhiteSpace(dto.PaymentContactPhone))
+        {
+            paymentContactPhone = EgyptianMobile.NormalizeMobileOrLandline(dto.PaymentContactPhone);
+            if (paymentContactPhone is null) return ServiceResult<OfficeDto>.Invalid(EgyptianMobile.InvalidContactMessage);
+        }
+
         office.Name = dto.Name.Trim();
         office.ArName = dto.ArName?.Trim();
         office.Address = dto.Address?.Trim();
@@ -48,7 +55,7 @@ public class OfficeService(IUnitOfWork uow, IFileStorage fileStorage, IConfigura
         office.City = dto.City?.Trim();
         office.Phone = dto.Phone?.Trim();
         office.Email = dto.Email?.Trim();
-        office.PaymentContactPhone = dto.PaymentContactPhone?.Trim();
+        office.PaymentContactPhone = paymentContactPhone;
 
         uow.Repository<EmploymentOffice>().Update(office);
         await uow.SaveChangesAsync(ct);

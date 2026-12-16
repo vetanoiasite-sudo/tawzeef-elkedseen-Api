@@ -187,8 +187,11 @@ public class EmployerStaffService(
     public async Task<ServiceResult<AuthResultDto>> AcceptInviteAsync(AcceptEmployerInviteDto dto, CancellationToken ct = default)
     {
         var invite = await uow.Repository<EmployerStaffInvite>().FindAsync(
-            i => i.InviteToken == dto.InviteToken && i.AcceptedAt == null && i.CancelledAt == null, ct: ct);
+            i => i.InviteToken == dto.InviteToken && i.AcceptedAt == null, ct: ct);
         if (invite is null) return ServiceResult<AuthResultDto>.NotFound("الدعوة دي مش صحيحة أو اتقبلت قبل كده.");
+        // 2026-12-16: say so, like the office invite does — "invalid or accepted" confused people.
+        if (invite.CancelledAt is not null)
+            return ServiceResult<AuthResultDto>.Invalid("صاحب الشركة لغى الدعوة دي — اطلب منه دعوة جديدة لو محتاجها.");
         if (invite.ExpiresAt < DateTime.UtcNow)
             return ServiceResult<AuthResultDto>.Invalid("رابط الدعوة صلاحيته خلصت — اطلب من صاحب الشركة دعوة جديدة.");
         if (await userManager.FindByEmailAsync(invite.Email) is not null)

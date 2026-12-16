@@ -19,6 +19,7 @@ public static class NotificationEmailSubjects
 
         // Applications and hiring
         ["JobApplication.Submitted"] = "متقدم جديد على إعلانك",
+        ["JobApplication.Withdrawn"] = "متقدم انسحب من إعلانك",
         ["JobApplication.StatusChanged"] = "تحديث على طلب التوظيف",
         ["JobApplication.Hired"] = "تعيين جديد",
         ["JobApplication.PendingReminder"] = "تنبيه: متقدمين مستنيين ردك",

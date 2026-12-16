@@ -36,6 +36,31 @@ public static class EgyptianMobile
         return IsCanonical(digits) ? digits : null;
     }
 
+    public const string InvalidContactMessage = "رقم التواصل لازم يكون رقم موبايل أو أرضي مصري صحيح، زي 01012345678 أو 0235551234.";
+
+    /// <summary>2026-12-16: the office's payment-contact number (shown to companies and advertisers
+    /// so they can pay) took anything — "012" got saved. It may be an Egyptian mobile (stored
+    /// "01XXXXXXXXX") or a landline: 0, an area code that isn't 1, then 7–8 digits (stored as
+    /// digits). Null when it's neither.</summary>
+    public static string? NormalizeMobileOrLandline(string? raw)
+    {
+        var mobile = Normalize(raw);
+        if (mobile is not null) return mobile;
+        if (string.IsNullOrWhiteSpace(raw)) return null;
+
+        var sb = new StringBuilder(raw.Length);
+        foreach (var ch in raw.Trim())
+        {
+            if (ch is >= '0' and <= '9') sb.Append(ch);
+            else if (ch is >= '٠' and <= '٩') sb.Append((char)('0' + (ch - '٠')));
+            else if (ch is >= '۰' and <= '۹') sb.Append((char)('0' + (ch - '۰')));
+            else if (ch is ' ' or '-' or '(' or ')' or '\u00A0') continue;
+            else return null;
+        }
+        var digits = sb.ToString();
+        return digits.Length is 9 or 10 && digits[0] == '0' && digits[1] is >= '2' and <= '9' ? digits : null;
+    }
+
     public static bool IsCanonical(string? value) =>
         value is { Length: 11 }
         && value[0] == '0' && value[1] == '1' && value[2] is '0' or '1' or '2' or '5'

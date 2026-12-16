@@ -93,6 +93,20 @@ public class EmployerStaffServiceTests
     }
 
     [Fact]
+    public async Task CancelledInvite_SaysItWasCancelled()
+    {
+        var s = await ArrangeAsync();
+        Assert.True((await Invite(s, "c1@example.com")).IsSuccess);
+        var invite = s.Context.EmployerStaffInvites.Single(i => i.Email == "c1@example.com");
+        Assert.True((await s.Service.RemoveAsync(s.Employer.UserId, invite.Id)).IsSuccess);
+
+        var accepted = await s.Service.AcceptInviteAsync(new AcceptEmployerInviteDto { InviteToken = invite.InviteToken, Password = "Staff@1234" });
+
+        Assert.Equal(ResultError.Validation, accepted.Error);
+        Assert.Contains("لغى الدعوة", accepted.ErrorMessages.Single());
+    }
+
+    [Fact]
     public async Task Invite_RejectsRegisteredEmail_AndOnlyTheOwnerManagesStaff()
     {
         var s = await ArrangeAsync();

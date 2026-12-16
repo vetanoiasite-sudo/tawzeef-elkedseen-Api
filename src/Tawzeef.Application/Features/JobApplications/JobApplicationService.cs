@@ -157,6 +157,21 @@ public class JobApplicationService(IUnitOfWork uow, INotificationService notific
             interview.Status = InterviewStatus.Cancelled;
             uow.Repository<Tawzeef.Domain.Entities.Interviews.Interview>().Update(interview);
         }
+
+        // 2026-12-16: the company was never told — a booked interview was cancelled silently and
+        // they'd wait for someone who isn't coming. Same recipient as "JobApplication.Submitted";
+        // no name, like that one (applicant data stays hidden until the ad is paid).
+        var ad = await uow.Repository<JobAdvertisement>().FindAsync(a => a.Id == application.JobAdvertisementId, ct: ct);
+        var employer = ad is null ? null : await uow.Repository<Employer>().FindAsync(e => e.Id == ad.EmployerId, ct: ct);
+        if (ad is not null && employer is not null)
+        {
+            var message = interview is not null
+                ? $"المتقدم اللي كان عنده مقابلة{(interview.ScheduledAt is { } at ? " يوم " + ArabicDateFormatter.FormatDateTime(at) : "")} على إعلان \"{ad.Title}\" انسحب من التقديم، والمقابلة اتلغت."
+                : $"واحد من المتقدمين على إعلان \"{ad.Title}\" انسحب من التقديم.";
+            await notificationService.CreateAsync(
+                application.OfficeId, employer.UserId, "JobApplication.Withdrawn", message,
+                nameof(JobAdvertisement), ad.Id, ct);
+        }
         await uow.SaveChangesAsync(ct);
 
         return ServiceResult.Success();

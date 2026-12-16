@@ -27,4 +27,20 @@ public class EgyptianMobileTests
     [InlineData("")]
     [InlineData(null)]
     public void AnythingElse_IsRejected(string? typed) => Assert.Null(EgyptianMobile.Normalize(typed));
+
+    // 2026-12-16: the office payment-contact number — a mobile or a landline, never "012".
+    [Theory]
+    [InlineData("+20 10 1234 5678", "01012345678")]
+    [InlineData("02-2123-4567", "0221234567")]   // Cairo
+    [InlineData("03 5551234", "035551234")]      // Alexandria
+    public void PaymentContact_TakesAMobileOrALandline(string typed, string stored)
+        => Assert.Equal(stored, EgyptianMobile.NormalizeMobileOrLandline(typed));
+
+    [Theory]
+    [InlineData("012")]
+    [InlineData("12345678")]
+    [InlineData("01312345678")]
+    [InlineData("021234567890")]
+    [InlineData("فودافون كاش")]
+    public void PaymentContact_RejectsAnythingElse(string typed) => Assert.Null(EgyptianMobile.NormalizeMobileOrLandline(typed));
 }

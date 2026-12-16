@@ -198,6 +198,30 @@ public class ApplicationFlowTests
     }
 
     [Fact]
+    public async Task Withdraw_TellsTheCompany_AndSaysTheInterviewWasCancelled()
+    {
+        // 2026-12-16: the company used to get nothing — a booked interview vanished silently.
+        await using var context = InMemoryDbContextFactory.Create();
+        var s = await BuildAsync(context);
+        await s.Flow.SetInterviewAsync(s.Employer.UserId, s.Application.Id, Tomorrow());
+        var notifications = new RecordingNotificationService();
+
+        Assert.True((await new JobApplicationService(s.Uow, notifications).WithdrawAsync(s.Seeker.UserId, s.Application.Id)).IsSuccess);
+
+        var call = Assert.Single(notifications.UserCalls);
+        Assert.Equal((s.Employer.UserId, "JobApplication.Withdrawn"), (call.RecipientUserId, call.EventType));
+        Assert.Contains("المقابلة اتلغت", call.Message);
+
+        await using var context2 = InMemoryDbContextFactory.Create();
+        var n = await BuildAsync(context2);
+        var noInterview = new RecordingNotificationService();
+        await new JobApplicationService(n.Uow, noInterview).WithdrawAsync(n.Seeker.UserId, n.Application.Id);
+        var plain = Assert.Single(noInterview.UserCalls);
+        Assert.Equal(n.Employer.UserId, plain.RecipientUserId);
+        Assert.DoesNotContain("مقابلة", plain.Message);
+    }
+
+    [Fact]
     public async Task OldOutcomeEndpoint_CannotSetHired()
     {
         await using var context = InMemoryDbContextFactory.Create();
