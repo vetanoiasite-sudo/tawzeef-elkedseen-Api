@@ -1,11 +1,12 @@
 using Tawzeef.Application.Common;
+using Tawzeef.Application.Features.Notifications;
 using Tawzeef.Domain.Contracts;
 using Tawzeef.Domain.Entities.JobSeekers;
 using Tawzeef.Domain.Enums;
 
 namespace Tawzeef.Application.Features.JobSeekers;
 
-public class JobSeekerLanguageService(IUnitOfWork uow) : IJobSeekerLanguageService
+public class JobSeekerLanguageService(IUnitOfWork uow, INotificationService notificationService) : IJobSeekerLanguageService
 {
     public async Task<ServiceResult<List<JobSeekerLanguageDto>>> GetMyLanguagesAsync(Guid userId, CancellationToken ct = default)
     {
@@ -40,6 +41,7 @@ public class JobSeekerLanguageService(IUnitOfWork uow) : IJobSeekerLanguageServi
             CreatedBy = userId,
         };
         await uow.Repository<JobSeekerLanguage>().AddAsync(language, ct);
+        await JobSeekerReReview.SendBackIfApprovedAsync(uow, notificationService, language.JobSeekerId, "ضاف لغة", ct);
         await uow.SaveChangesAsync(ct);
 
         return ServiceResult<JobSeekerLanguageDto>.Success(ToDto(language));
@@ -64,6 +66,7 @@ public class JobSeekerLanguageService(IUnitOfWork uow) : IJobSeekerLanguageServi
         language.ModifiedBy = userId;
         language.ModifiedDate = DateTime.UtcNow;
         uow.Repository<JobSeekerLanguage>().Update(language);
+        await JobSeekerReReview.SendBackIfApprovedAsync(uow, notificationService, language.JobSeekerId, "عدّل لغة", ct);
         await uow.SaveChangesAsync(ct);
 
         return ServiceResult<JobSeekerLanguageDto>.Success(ToDto(language));
@@ -78,6 +81,7 @@ public class JobSeekerLanguageService(IUnitOfWork uow) : IJobSeekerLanguageServi
         language.ModifiedBy = userId;
         language.ModifiedDate = DateTime.UtcNow;
         uow.Repository<JobSeekerLanguage>().Update(language);
+        await JobSeekerReReview.SendBackIfApprovedAsync(uow, notificationService, language.JobSeekerId, "حذف لغة", ct);
         await uow.SaveChangesAsync(ct);
 
         return ServiceResult.Success();

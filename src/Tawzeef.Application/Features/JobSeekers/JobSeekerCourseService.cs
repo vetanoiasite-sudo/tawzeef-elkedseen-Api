@@ -1,11 +1,12 @@
 using Microsoft.Extensions.Configuration;
 using Tawzeef.Application.Common;
+using Tawzeef.Application.Features.Notifications;
 using Tawzeef.Domain.Contracts;
 using Tawzeef.Domain.Entities.JobSeekers;
 
 namespace Tawzeef.Application.Features.JobSeekers;
 
-public class JobSeekerCourseService(IUnitOfWork uow, IFileStorage fileStorage, IConfiguration configuration) : IJobSeekerCourseService
+public class JobSeekerCourseService(IUnitOfWork uow, IFileStorage fileStorage, IConfiguration configuration, INotificationService notificationService) : IJobSeekerCourseService
 {
     // Same defaults/config keys as JobSeekerProfileService's document upload — one shared
     // "what can a job seeker attach" policy across the profile.
@@ -53,6 +54,7 @@ public class JobSeekerCourseService(IUnitOfWork uow, IFileStorage fileStorage, I
             CreatedBy = userId,
         };
         await uow.Repository<JobSeekerCourse>().AddAsync(course, ct);
+        await JobSeekerReReview.SendBackIfApprovedAsync(uow, notificationService, course.JobSeekerId, "ضاف كورس", ct);
         await uow.SaveChangesAsync(ct);
 
         return ServiceResult<JobSeekerCourseDto>.Success(ToDto(course));
@@ -76,6 +78,7 @@ public class JobSeekerCourseService(IUnitOfWork uow, IFileStorage fileStorage, I
         course.ModifiedBy = userId;
         course.ModifiedDate = DateTime.UtcNow;
         uow.Repository<JobSeekerCourse>().Update(course);
+        await JobSeekerReReview.SendBackIfApprovedAsync(uow, notificationService, course.JobSeekerId, "عدّل كورس", ct);
         await uow.SaveChangesAsync(ct);
 
         return ServiceResult<JobSeekerCourseDto>.Success(ToDto(course));
@@ -90,6 +93,7 @@ public class JobSeekerCourseService(IUnitOfWork uow, IFileStorage fileStorage, I
         course.ModifiedBy = userId;
         course.ModifiedDate = DateTime.UtcNow;
         uow.Repository<JobSeekerCourse>().Update(course);
+        await JobSeekerReReview.SendBackIfApprovedAsync(uow, notificationService, course.JobSeekerId, "حذف كورس", ct);
         await uow.SaveChangesAsync(ct);
 
         return ServiceResult.Success();
@@ -117,6 +121,7 @@ public class JobSeekerCourseService(IUnitOfWork uow, IFileStorage fileStorage, I
         course.ModifiedBy = userId;
         course.ModifiedDate = DateTime.UtcNow;
         uow.Repository<JobSeekerCourse>().Update(course);
+        await JobSeekerReReview.SendBackIfApprovedAsync(uow, notificationService, course.JobSeekerId, "رفع شهادة كورس", ct);
         await uow.SaveChangesAsync(ct);
 
         if (previousStorageKey is not null)

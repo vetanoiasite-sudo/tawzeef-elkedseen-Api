@@ -1,10 +1,11 @@
 using Tawzeef.Application.Common;
+using Tawzeef.Application.Features.Notifications;
 using Tawzeef.Domain.Contracts;
 using Tawzeef.Domain.Entities.JobSeekers;
 
 namespace Tawzeef.Application.Features.JobSeekers;
 
-public class JobSeekerExperienceService(IUnitOfWork uow) : IJobSeekerExperienceService
+public class JobSeekerExperienceService(IUnitOfWork uow, INotificationService notificationService) : IJobSeekerExperienceService
 {
     public async Task<ServiceResult<List<JobSeekerExperienceDto>>> GetMyExperiencesAsync(Guid userId, CancellationToken ct = default)
     {
@@ -36,6 +37,7 @@ public class JobSeekerExperienceService(IUnitOfWork uow) : IJobSeekerExperienceS
             CreatedBy = userId,
         };
         await uow.Repository<JobSeekerExperience>().AddAsync(experience, ct);
+        await JobSeekerReReview.SendBackIfApprovedAsync(uow, notificationService, profile.Id, "ضاف خبرة عملية", ct);
         await uow.SaveChangesAsync(ct);
 
         return ServiceResult<JobSeekerExperienceDto>.Success(ToDto(experience));
@@ -57,6 +59,7 @@ public class JobSeekerExperienceService(IUnitOfWork uow) : IJobSeekerExperienceS
         experience.ModifiedBy = userId;
         experience.ModifiedDate = DateTime.UtcNow;
         uow.Repository<JobSeekerExperience>().Update(experience);
+        await JobSeekerReReview.SendBackIfApprovedAsync(uow, notificationService, experience.JobSeekerId, "عدّل خبرة عملية", ct);
         await uow.SaveChangesAsync(ct);
 
         return ServiceResult<JobSeekerExperienceDto>.Success(ToDto(experience));
@@ -71,6 +74,7 @@ public class JobSeekerExperienceService(IUnitOfWork uow) : IJobSeekerExperienceS
         experience.ModifiedBy = userId;
         experience.ModifiedDate = DateTime.UtcNow;
         uow.Repository<JobSeekerExperience>().Update(experience);
+        await JobSeekerReReview.SendBackIfApprovedAsync(uow, notificationService, experience.JobSeekerId, "حذف خبرة عملية", ct);
         await uow.SaveChangesAsync(ct);
 
         return ServiceResult.Success();

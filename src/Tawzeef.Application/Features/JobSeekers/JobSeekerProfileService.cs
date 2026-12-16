@@ -355,19 +355,6 @@ public class JobSeekerProfileService(
             .ToList();
     }
 
-    private async Task RevertApprovalIfNeededAsync(JobSeekerProfile profile, CancellationToken ct)
-    {
-        var approved = await uow.Repository<JobSeekerOfficeApplication>().ListAsync(
-            a => a.JobSeekerId == profile.Id && a.ReviewStatus == JobSeekerReviewStatus.Approved, ct: ct);
-        foreach (var application in approved)
-        {
-            application.ReviewStatus = JobSeekerReviewStatus.UnderReview;
-            uow.Repository<JobSeekerOfficeApplication>().Update(application);
-
-            await notificationService.CreateForOfficeMembersWithPermissionAsync(
-                application.OfficeId, ["jobseekers.review"], "JobSeeker.ReSubmitted",
-                $"الباحث \"{profile.FullName}\" عدّل ملفه/مستنداته — محتاج مراجعة تاني.",
-                nameof(JobSeekerProfile), profile.Id, ct);
-        }
-    }
+    private Task RevertApprovalIfNeededAsync(JobSeekerProfile profile, CancellationToken ct) =>
+        JobSeekerReReview.SendBackIfApprovedAsync(uow, notificationService, profile.Id, "عدّل ملفه/مستنداته", ct);
 }
