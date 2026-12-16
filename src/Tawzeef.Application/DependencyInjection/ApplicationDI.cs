@@ -35,6 +35,7 @@ public static class ApplicationDI
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IOfficeService, OfficeService>();
         services.AddScoped<IJobSeekerProfileService, JobSeekerProfileService>();
+        services.AddScoped<Features.CvReading.ICvReadingService, Features.CvReading.CvReadingService>();
         services.AddScoped<IJobSeekerCourseService, JobSeekerCourseService>();
         services.AddScoped<IJobSeekerLanguageService, JobSeekerLanguageService>();
         services.AddScoped<IJobSeekerExperienceService, JobSeekerExperienceService>();

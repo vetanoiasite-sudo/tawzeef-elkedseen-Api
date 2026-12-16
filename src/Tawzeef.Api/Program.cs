@@ -58,6 +58,8 @@ builder.Services.AddInfrastructure(builder.Configuration);
 // 2026-12-08: emails go out after the response, not during it (Email/DeferredEmail.cs).
 builder.Services.AddDeferredEmail();
 builder.Services.AddApplication();
+// 2026-12-16: reading CVs through OCR.space (Ocr:ApiKey in appsettings).
+builder.Services.AddHttpClient<Tawzeef.Application.Features.CvReading.ICvTextReader, Tawzeef.Api.Ocr.OcrSpaceTextReader>(c => c.Timeout = TimeSpan.FromSeconds(60));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, Tawzeef.Api.Common.CurrentUser>();
 
@@ -133,6 +135,7 @@ builder.Services.AddRateLimiter(options =>
     AddPerIpPolicy(Tawzeef.Api.Common.RateLimitPolicies.RegistrationAvailability, 30);
     AddPerIpPolicy(Tawzeef.Api.Common.RateLimitPolicies.AuthAttempts, 20);
     AddPerIpPolicy(Tawzeef.Api.Common.RateLimitPolicies.OtpSend, 10);
+    AddPerIpPolicy(Tawzeef.Api.Common.RateLimitPolicies.CvReading, 10);
 });
 
 // Behind a local reverse proxy/tunnel the socket peer is the proxy, not the user — read the real

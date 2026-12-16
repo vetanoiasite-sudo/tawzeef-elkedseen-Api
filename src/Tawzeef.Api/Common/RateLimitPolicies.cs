@@ -1,4 +1,4 @@
-namespace Tawzeef.Api.Common;
+﻿namespace Tawzeef.Api.Common;
 
 /// <summary>Named rate-limit policies registered in Program.cs (AddRateLimiter). All per client IP.</summary>
 public static class RateLimitPolicies
@@ -13,4 +13,8 @@ public static class RateLimitPolicies
     /// <summary>POST otp/request + otp/email/request — 10 / 10 minutes, so nobody can flood an
     /// inbox/phone with codes. AuthService also enforces a per-address cooldown.</summary>
     public const string OtpSend = "otp-send";
+
+    /// <summary>POST api/cv-reading/* — 10 / 10 minutes. Each call spends the office's OCR.space
+    /// quota (free plan), so one person can't burn it.</summary>
+    public const string CvReading = "cv-reading";
 }
