@@ -1,4 +1,4 @@
-using Microsoft.Extensions.Configuration;
+﻿using Microsoft.Extensions.Configuration;
 using Tawzeef.Application.Common;
 using Tawzeef.Application.Features.Notifications;
 using Tawzeef.Domain.Contracts;
@@ -32,7 +32,7 @@ public class JobSeekerProfileService(
         if (profile is null) return ServiceResult<JobSeekerProfileDto>.NotFound("مفيش ملف باحث عن عمل مربوط بالمستخدم ده.");
 
         var documents = await uow.Repository<JobSeekerDocument>().ListAsync(d => d.JobSeekerId == profile.Id && d.IsActive, ct: ct);
-        return ServiceResult<JobSeekerProfileDto>.Success(profile.ToDto(documents));
+        return ServiceResult<JobSeekerProfileDto>.Success(await WithCategoryNameAsync(profile.ToDto(documents), ct));
     }
 
     public async Task<ServiceResult<JobSeekerProfileDto>> UpdateMyProfileAsync(Guid userId, UpdateJobSeekerProfileDto dto, CancellationToken ct = default)
@@ -101,7 +101,7 @@ public class JobSeekerProfileService(
         await uow.SaveChangesAsync(ct);
 
         var documents = await uow.Repository<JobSeekerDocument>().ListAsync(d => d.JobSeekerId == profile.Id && d.IsActive, ct: ct);
-        return ServiceResult<JobSeekerProfileDto>.Success(profile.ToDto(documents));
+        return ServiceResult<JobSeekerProfileDto>.Success(await WithCategoryNameAsync(profile.ToDto(documents), ct));
     }
 
     public async Task<ServiceResult<JobSeekerProfileDto>> UpdateDesiredCategoryAsync(Guid userId, UpdateDesiredCategoryDto dto, CancellationToken ct = default)
@@ -114,7 +114,7 @@ public class JobSeekerProfileService(
         await uow.SaveChangesAsync(ct);
 
         var updatedDocuments = await uow.Repository<JobSeekerDocument>().ListAsync(d => d.JobSeekerId == profile.Id && d.IsActive, ct: ct);
-        return ServiceResult<JobSeekerProfileDto>.Success(profile.ToDto(updatedDocuments));
+        return ServiceResult<JobSeekerProfileDto>.Success(await WithCategoryNameAsync(profile.ToDto(updatedDocuments), ct));
     }
 
     public async Task<ServiceResult<JobSeekerDocumentDto>> UploadDocumentAsync(
@@ -222,7 +222,7 @@ public class JobSeekerProfileService(
                 $"باحث عن عمل جديد قدّم ملفه للمراجعة: \"{profile.FullName}\".",
                 nameof(JobSeekerProfile), profile.Id, ct);
             await uow.SaveChangesAsync(ct);
-            return ServiceResult<JobSeekerProfileDto>.Success(profile.ToDto(activeDocuments));
+            return ServiceResult<JobSeekerProfileDto>.Success(await WithCategoryNameAsync(profile.ToDto(activeDocuments), ct));
         }
 
         if (pending.Count == 0)
@@ -241,7 +241,7 @@ public class JobSeekerProfileService(
         }
         await uow.SaveChangesAsync(ct);
 
-        return ServiceResult<JobSeekerProfileDto>.Success(profile.ToDto(activeDocuments));
+        return ServiceResult<JobSeekerProfileDto>.Success(await WithCategoryNameAsync(profile.ToDto(activeDocuments), ct));
     }
 
     public async Task<ServiceResult<List<JobSeekerOfficeStatusDto>>> GetMyOfficeApplicationsAsync(Guid userId, CancellationToken ct = default)
@@ -279,7 +279,7 @@ public class JobSeekerProfileService(
             await fileStorage.DeleteAsync(previousStorageKey, ct);
 
         var documents = await uow.Repository<JobSeekerDocument>().ListAsync(d => d.JobSeekerId == profile.Id && d.IsActive, ct: ct);
-        return ServiceResult<JobSeekerProfileDto>.Success(profile.ToDto(documents));
+        return ServiceResult<JobSeekerProfileDto>.Success(await WithCategoryNameAsync(profile.ToDto(documents), ct));
     }
 
     /// <summary>Lets the job seeker view/download their own already-uploaded document — the
@@ -315,6 +315,16 @@ public class JobSeekerProfileService(
             FileName = profile.PhotoOriginalFileName ?? "photo",
             ContentType = profile.PhotoContentType ?? "application/octet-stream",
         });
+    }
+
+    /// <summary>2026-12-16: the job seeker's own profile (and the data-entry worker's, which reuses
+    /// these methods) showed the sector as "مضافش" even when it was set — only the office view used
+    /// to fill DesiredCategoryName.</summary>
+    private async Task<JobSeekerProfileDto> WithCategoryNameAsync(JobSeekerProfileDto dto, CancellationToken ct)
+    {
+        if (dto.DesiredCategoryId is { } categoryId)
+            dto.DesiredCategoryName = (await uow.Repository<JobCategory>().FindAsync(c => c.Id == categoryId, ct: ct))?.Name;
+        return dto;
     }
 
     private async Task<List<string>> MissingRequiredFieldsAsync(JobSeekerProfile profile, CancellationToken ct)

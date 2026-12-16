@@ -204,6 +204,12 @@ public class AuthService(
         var user = await userManager.FindByEmailAsync(email);
         if (user is null) return ServiceResult.NotFound("مفيش حساب بالبريد الإلكتروني ده.");
 
+        // 2026-12-16: check the new password against every rule first. RemovePasswordAsync saves
+        // straight away, so a weak password used to leave the account with no password at all —
+        // the old one gone and the new one refused.
+        var passwordErrors = await PasswordErrorsAsync(user, dto.NewPassword);
+        if (passwordErrors.Count > 0) return ServiceResult.Invalid(passwordErrors);
+
         // Not GeneratePasswordResetTokenAsync/ResetPasswordAsync — see ResetPasswordDto's doc
         // comment. RemovePasswordAsync + AddPasswordAsync needs no token provider.
         var removeResult = await userManager.RemovePasswordAsync(user);
@@ -226,6 +232,19 @@ public class AuthService(
         await uow.SaveChangesAsync(ct);
 
         return ServiceResult.Success();
+    }
+
+    /// <summary>Every password rule the new password breaks (Identity's validators, Arabic messages
+    /// from ArabicIdentityErrorDescriber) — empty when it's fine.</summary>
+    private async Task<List<string>> PasswordErrorsAsync(ApplicationUser user, string password)
+    {
+        var errors = new List<string>();
+        foreach (var validator in userManager.PasswordValidators)
+        {
+            var check = await validator.ValidateAsync(userManager, user, password);
+            if (!check.Succeeded) errors.AddRange(check.Errors.Select(e => e.Description));
+        }
+        return errors;
     }
 
     /// <summary>Consumes the opaque token from VerifyEmailOtpAsync — RegisterJobSeekerAsync/

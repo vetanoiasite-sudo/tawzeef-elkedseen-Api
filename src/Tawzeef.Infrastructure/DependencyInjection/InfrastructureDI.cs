@@ -36,6 +36,13 @@ public static class InfrastructureDI
             // AuthService.RegisterJobSeekerAsync/RegisterEmployerAsync instead (AuthDtos.cs).
             options.User.RequireUniqueEmail = false;
             options.Password.RequiredLength = 8;
+            // Confirmed 2026-12-16: 8+ characters with a letter and a digit (Arabic or English) — no
+            // uppercase/lowercase/symbol rules any more; they were too hard for job seekers and the
+            // forms never told anyone about them. The letter rule is LetterPasswordValidator.
+            options.Password.RequireDigit = true;
+            options.Password.RequireUppercase = false;
+            options.Password.RequireLowercase = false;
+            options.Password.RequireNonAlphanumeric = false;
             // Confirmed 2026-12-03: password guessing on /api/auth/login was unlimited — 5 wrong
             // passwords lock the account for 15 minutes (AuthService.LoginAsync drives the counter).
             options.Lockout.AllowedForNewUsers = true;
@@ -47,7 +54,8 @@ public static class InfrastructureDI
             // colloquial Arabic — without this, a weak password/duplicate email at registration
             // or staff-invite-accept time surfaces Identity's own hardcoded English straight
             // through (ArabicIdentityErrorDescriber's own doc comment).
-            .AddErrorDescriber<ArabicIdentityErrorDescriber>();
+            .AddErrorDescriber<ArabicIdentityErrorDescriber>()
+            .AddPasswordValidator<LetterPasswordValidator>();
 
         services.AddScoped<IUnitOfWork, UnitOfWork>();
         services.AddScoped<IDbInitializer, DbInitializer>();

@@ -102,7 +102,7 @@ public class JobSeekerProfileDto
     /// <summary>Office review detail only, like Languages/Experiences (added 2026-12-03).</summary>
     public List<JobSeekerCourseDto>? Courses { get; set; }
 
-    /// <summary>Name of DesiredCategoryId's JobCategory — office review detail only.</summary>
+    /// <summary>Name of DesiredCategoryId's JobCategory — filled for the office view, the job seeker's own profile and the data-entry worker's profile.</summary>
     public string? DesiredCategoryName { get; set; }
 }
 

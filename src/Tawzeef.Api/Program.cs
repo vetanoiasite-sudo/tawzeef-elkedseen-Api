@@ -1,4 +1,4 @@
-using Tawzeef.Api.Email;
+﻿using Tawzeef.Api.Email;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -287,6 +287,18 @@ static async Task ResetPasswordAsync(string[] cliArgs)
     // Not GeneratePasswordResetTokenAsync/ResetPasswordAsync — those need a registered
     // IUserTwoFactorTokenProvider, which AddIdentityCore doesn't wire up by default (unlike the
     // full AddIdentity). RemovePasswordAsync + AddPasswordAsync needs no token provider.
+    // Check the new password first: RemovePasswordAsync saves straight away, so a refused new
+    // password would otherwise leave the account with no password at all.
+    foreach (var validator in userManager.PasswordValidators)
+    {
+        var check = await validator.ValidateAsync(userManager, user, newPassword);
+        if (!check.Succeeded)
+        {
+            Console.WriteLine(string.Join("; ", check.Errors.Select(e => e.Description)));
+            return;
+        }
+    }
+
     var removeResult = await userManager.RemovePasswordAsync(user);
     if (!removeResult.Succeeded)
     {

@@ -4,6 +4,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Tawzeef.Domain.Contracts;
 using Tawzeef.Domain.Identity;
+using Tawzeef.Infrastructure.Identity;
 using Tawzeef.Infrastructure.Persistence;
 
 namespace Tawzeef.Tests.TestHelpers;
@@ -17,12 +18,16 @@ public static class TestIdentity
         var options = Options.Create(new IdentityOptions());
         options.Value.User.RequireUniqueEmail = false;
         options.Value.Password.RequiredLength = 8;
+        // Same rules as InfrastructureDI (2026-12-16): 8+ characters, a digit, a letter (any script).
+        options.Value.Password.RequireUppercase = false;
+        options.Value.Password.RequireLowercase = false;
+        options.Value.Password.RequireNonAlphanumeric = false;
         return new UserManager<ApplicationUser>(
             new UserOnlyStore<ApplicationUser, AppDbContext, Guid>(context),
             options,
             new PasswordHasher<ApplicationUser>(),
             [new UserValidator<ApplicationUser>()],
-            [new PasswordValidator<ApplicationUser>()],
+            [new PasswordValidator<ApplicationUser>(), new LetterPasswordValidator()],
             new UpperInvariantLookupNormalizer(),
             new IdentityErrorDescriber(),
             null!,
