@@ -107,10 +107,15 @@ public class NotificationService(
 
     private static readonly string[] OwnerOnlyEmployerEvents = ["EmployerProfile.", "EmployerDocument.", "EmployerCooperation."];
 
+    /// <summary>Document results added in this request whose email is held (HeldNotificationEmails) —
+    /// not in the database yet, so a profile decision in the same request finds them here.</summary>
+    private readonly List<Notification> _heldThisRequest = [];
+
     private async Task CreateOneAsync(
         Guid? officeId, Guid recipientUserId, string eventType, string message, string? relatedType, Guid? relatedId, CancellationToken ct)
     {
-        await uow.Repository<Notification>().AddAsync(new Notification
+        var held = HeldNotificationEmails.IsHeld(eventType);
+        var notification = new Notification
         {
             Id = Guid.NewGuid(),
             OfficeId = officeId,
@@ -123,13 +128,41 @@ public class NotificationService(
                 : message[..(Notification.MessageMaxLength - 1)] + "…",
             RelatedType = relatedType,
             RelatedId = relatedId,
-        }, ct);
+            DeliveryStatus = held ? NotificationDeliveryStatus.Pending : null,
+        };
+        await uow.Repository<Notification>().AddAsync(notification, ct);
+
+        // 2026-12-16: a document result's email waits for the rest (HeldNotificationEmails).
+        if (held)
+        {
+            _heldThisRequest.Add(notification);
+            return;
+        }
 
         // Added 2026-11-23: every in-app notification also goes out by email, so the user finds
         // out about a change to their account even if they never open the app.
+        var body = message;
+        if (HeldNotificationEmails.ClosesReview(eventType))
+        {
+            var heldInDb = await uow.Repository<Notification>().ListAsync(
+                n => n.RecipientUserId == recipientUserId && n.DeliveryStatus == NotificationDeliveryStatus.Pending, ct: ct);
+            var heldHere = _heldThisRequest.Where(n => n.RecipientUserId == recipientUserId).ToList();
+            var all = heldInDb.Concat(heldHere).DistinctBy(n => n.Id).ToList();
+            if (all.Count > 0)
+            {
+                body += "\n\nنتيجة مراجعة المستندات:\n" + await HeldNotificationEmails.BuildListAsync(uow, all, ct);
+                foreach (var n in heldInDb)
+                {
+                    n.DeliveryStatus = NotificationDeliveryStatus.Sent;
+                    uow.Repository<Notification>().Update(n);
+                }
+                foreach (var n in heldHere) n.DeliveryStatus = NotificationDeliveryStatus.Sent;
+            }
+        }
+
         var recipient = await userManager.FindByIdAsync(recipientUserId.ToString());
         if (!string.IsNullOrWhiteSpace(recipient?.Email))
-            await emailSender.SendAsync(recipient.Email, NotificationEmailSubjects.For(eventType), message, ct);
+            await emailSender.SendAsync(recipient.Email, NotificationEmailSubjects.For(eventType), body, ct);
     }
 
     public async Task CreateForOfficeAdminsAsync(

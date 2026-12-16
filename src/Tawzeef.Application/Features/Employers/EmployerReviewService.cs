@@ -227,7 +227,16 @@ public class EmployerReviewService(IUnitOfWork uow, IFileStorage fileStorage, IN
                 .Select(d => d.DocumentType)
                 .ToHashSet();
             var allApproved = EmployerRequiredDocuments.For(employer.BusinessType).All(approvedTypes.Contains);
-            if (allApproved)
+            // 2026-12-16: never approve a company with missing required data — tell it what's left.
+            var missingFields = EmployerRequiredFields.Missing(employer);
+            if (allApproved && missingFields.Count > 0)
+            {
+                await notificationService.CreateAsync(
+                    officeId, employer.UserId, "EmployerProfile.MissingData",
+                    $"مستندات شركتك كلها اتوافق عليها، بس ملفك مش هيتوافق عليه غير لما تكمّل بيانات الشركة: {string.Join("، ", missingFields)}.",
+                    nameof(Employer), employer.Id, ct);
+            }
+            else if (allApproved)
             {
                 application.VerificationStatus = EmployerVerificationStatus.Approved;
                 application.ApprovedBy = reviewerId;
@@ -297,6 +306,12 @@ public class EmployerReviewService(IUnitOfWork uow, IFileStorage fileStorage, IN
         if (notReady.Count > 0)
             return ServiceResult<EmployerProfileDto>.Invalid(
                 $"لازم توافق على كل المستندات المطلوبة الأول — لسه متوافقش على: {string.Join("، ", notReady.Select(EmployerRequiredDocuments.Label))}.");
+
+        // 2026-12-16: the required company data must be there too.
+        var missingFields = EmployerRequiredFields.Missing(employer);
+        if (missingFields.Count > 0)
+            return ServiceResult<EmployerProfileDto>.Invalid(
+                $"بيانات الشركة ناقصة: {string.Join("، ", missingFields)} — كمّلها من «تعديل» أو استنى صاحب العمل يكمّلها.");
 
         application.VerificationStatus = EmployerVerificationStatus.Approved;
         application.ApprovedBy = reviewerId;

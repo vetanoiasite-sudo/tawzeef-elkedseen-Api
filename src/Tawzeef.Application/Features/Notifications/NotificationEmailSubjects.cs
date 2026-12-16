@@ -42,6 +42,7 @@ public static class NotificationEmailSubjects
         ["EmployerProfile.Approved"] = "ملف شركتك اتوافق عليه",
         ["EmployerProfile.Rejected"] = "ملف شركتك اترفض",
         ["EmployerProfile.DocumentsRequired"] = "تنبيه: مستندات مطلوبة",
+        ["EmployerProfile.MissingData"] = "تنبيه: بيانات شركتك ناقصة",
         ["EmployerCooperation.Stopped"] = "إيقاف التعاون مع المكتب",
         ["EmployerCooperation.Resumed"] = "التعاون مع المكتب رجع",
         ["JobSeeker.Submitted"] = "باحث عن عمل جديد للمراجعة",

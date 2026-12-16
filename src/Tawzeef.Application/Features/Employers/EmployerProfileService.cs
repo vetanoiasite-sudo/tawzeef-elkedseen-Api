@@ -39,6 +39,7 @@ public class EmployerProfileService(
     {
         var employer = await uow.Repository<Employer>().FindAsync(e => e.UserId == userId, ct: ct);
         if (employer is null) return ServiceResult<EmployerProfileDto>.NotFound("مفيش حساب صاحب عمل مربوط بالمستخدم ده.");
+        var wasMissingFields = EmployerRequiredFields.Missing(employer).Count > 0;
 
         // 2026-12-03: the recruitment officer's name + phone are required from the employer
         // (employers registered before this have none — they fill it on their next profile save).
@@ -68,6 +69,18 @@ public class EmployerProfileService(
         // across every office applied to (confirmed 2026-11-24), so this reverts every one of this
         // employer's Approved office applications, not just one.
         await RevertApprovalIfNeededAsync(employer, ct);
+
+        // 2026-12-16: a company the office couldn't approve for missing data just filled it in.
+        if (wasMissingFields && EmployerRequiredFields.Missing(employer).Count == 0)
+        {
+            var underReview = await uow.Repository<EmployerOfficeApplication>().ListAsync(
+                a => a.EmployerId == employer.Id && a.VerificationStatus == EmployerVerificationStatus.UnderReview, ct: ct);
+            foreach (var application in underReview)
+                await notificationService.CreateForOfficeMembersWithPermissionAsync(
+                    application.OfficeId, ["employers.review"], "Employer.ReSubmitted",
+                    $"صاحب العمل \"{employer.DisplayName}\" كمّل بيانات شركته الناقصة — محتاج مراجعة.",
+                    nameof(Employer), employer.Id, ct);
+        }
 
         uow.Repository<Employer>().Update(employer);
         await uow.SaveChangesAsync(ct);
@@ -153,6 +166,10 @@ public class EmployerProfileService(
     {
         var employer = await uow.Repository<Employer>().FindAsync(e => e.UserId == userId, ct: ct);
         if (employer is null) return ServiceResult<EmployerProfileDto>.NotFound("مفيش حساب صاحب عمل مربوط بالمستخدم ده.");
+
+        var missingFields = EmployerRequiredFields.Missing(employer);
+        if (missingFields.Count > 0)
+            return ServiceResult<EmployerProfileDto>.Invalid(EmployerRequiredFields.MissingMessage(missingFields));
 
         var activeDocuments = await uow.Repository<EmployerDocument>().ListAsync(d => d.EmployerId == employer.Id && d.IsActive, ct: ct);
         var presentTypes = activeDocuments.Select(d => d.DocumentType).ToHashSet();

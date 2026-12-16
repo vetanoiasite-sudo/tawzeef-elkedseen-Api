@@ -375,6 +375,12 @@ public class AuthService(
         var contactError = EmployerContactRules.ValidateHiringContact(dto.HiringContactName, dto.HiringContactPhone)
             ?? EmployerContactRules.ValidatePhoneIfPresent(dto.HiringContactPhone);
         if (contactError is not null) return ServiceResult<AuthResultDto>.Invalid(contactError);
+        // 2026-12-16: governorate, city, address and activity are required (EmployerRequiredFields).
+        var missingFields = EmployerRequiredFields.Missing(new Employer
+        {
+            Governorate = dto.Governorate, City = dto.City, Address = dto.Address, BusinessActivity = dto.BusinessActivity,
+        });
+        if (missingFields.Count > 0) return ServiceResult<AuthResultDto>.Invalid(EmployerRequiredFields.MissingMessage(missingFields));
 
         if (await userManager.FindByNameAsync(phoneNumber) is not null)
             return ServiceResult<AuthResultDto>.Conflict("رقم الهاتف ده متسجل قبل كده.");
@@ -411,6 +417,10 @@ public class AuthService(
             CompanyEmail = email,
             BusinessType = businessType,
             Website = website,
+            Governorate = dto.Governorate?.Trim(),
+            City = dto.City?.Trim(),
+            Address = dto.Address?.Trim(),
+            BusinessActivity = dto.BusinessActivity?.Trim(),
             HiringContactName = dto.HiringContactName.Trim(),
             HiringContactPhone = EmployerContactRules.NormalizePhone(dto.HiringContactPhone),
             HiringContactEmail = string.IsNullOrWhiteSpace(dto.HiringContactEmail) ? null : dto.HiringContactEmail.Trim(),

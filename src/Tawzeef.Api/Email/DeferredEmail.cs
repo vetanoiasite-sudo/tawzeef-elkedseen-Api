@@ -106,6 +106,7 @@ public static class DeferredEmailRegistration
         services.AddScoped<IEmailSender>(sp => new DeferredEmailSender((IEmailSender)sp.GetRequiredService(real), sp.GetRequiredService<EmailOutbox>()));
         services.AddSingleton<BackgroundEmailQueue>();
         services.AddHostedService<EmailDispatchService>();
+        services.AddHostedService<HeldEmailDigestService>();
         return services;
     }
 }

@@ -49,6 +49,33 @@ public class EmployerBusinessTypeDocumentsTests
     }
 
     [Fact]
+    public async Task MissingCompanyData_AllDocumentsApproved_StaysUnderReviewUntilFilledIn()
+    {
+        var (uow, service, officeId, employer, application, docs) = await SeedAsync(EmployerBusinessType.Other,
+            EmployerDocumentType.CommercialRegister, EmployerDocumentType.TaxCard, EmployerDocumentType.OwnerNationalId);
+        employer.Address = null;
+        employer.BusinessActivity = " ";
+        uow.Repository<Employer>().Update(employer);
+        await uow.SaveChangesAsync();
+
+        foreach (var doc in docs) Assert.True((await service.ApproveDocumentAsync(officeId, Guid.NewGuid(), employer.Id, doc.Id)).IsSuccess);
+        var reloaded = await uow.Repository<EmployerOfficeApplication>().FindAsync(a => a.Id == application.Id);
+        Assert.Equal(EmployerVerificationStatus.UnderReview, reloaded!.VerificationStatus);
+
+        var manual = await service.ApproveProfileAsync(officeId, Guid.NewGuid(), employer.Id);
+        Assert.False(manual.IsSuccess);
+        Assert.Contains("العنوان", string.Join(" ", manual.ErrorMessages));
+        Assert.Contains("نشاط الشركة", string.Join(" ", manual.ErrorMessages));
+
+        // The office fills it in, then approves.
+        Assert.True((await service.UpdateAsync(officeId, employer.Id, new UpdateEmployerProfileDto
+        {
+            Governorate = "القاهرة", City = "مدينة نصر", Address = "شارع 2", BusinessActivity = "تجارة",
+        })).IsSuccess);
+        Assert.True((await service.ApproveProfileAsync(officeId, Guid.NewGuid(), employer.Id)).IsSuccess);
+    }
+
+    [Fact]
     public async Task OfficeChangingTypeToShop_SendsAnApprovedEmployerBackToReview()
     {
         var (uow, service, officeId, employer, application, _) = await SeedAsync(EmployerBusinessType.Other);
@@ -95,7 +122,11 @@ public class EmployerBusinessTypeDocumentsTests
         var context = InMemoryDbContextFactory.Create();
         var uow = new UnitOfWork(context);
         var officeId = Guid.NewGuid();
-        var employer = new Employer { Id = Guid.NewGuid(), UserId = Guid.NewGuid(), LegalName = "Co", DisplayName = "Co", BusinessType = type };
+        var employer = new Employer
+        {
+            Id = Guid.NewGuid(), UserId = Guid.NewGuid(), LegalName = "Co", DisplayName = "Co", BusinessType = type,
+            Governorate = "القاهرة", City = "مدينة نصر", Address = "شارع 1", BusinessActivity = "تجارة",
+        };
         var application = new EmployerOfficeApplication
         {
             Id = Guid.NewGuid(), EmployerId = employer.Id, OfficeId = officeId, VerificationStatus = EmployerVerificationStatus.UnderReview,

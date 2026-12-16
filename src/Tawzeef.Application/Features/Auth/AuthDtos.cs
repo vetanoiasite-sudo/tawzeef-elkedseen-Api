@@ -157,6 +157,19 @@ public class RegisterEmployerDto
     [MaxLength(300, ErrorMessage = "لينك الموقع طويل أكتر من اللازم.")]
     public string? Website { get; set; }
 
+    // Confirmed 2026-12-16 (product owner): required at sign-up (EmployerRequiredFields).
+    [Required(ErrorMessage = "اختار المحافظة."), MaxLength(100, ErrorMessage = "اسم المحافظة طويل أكتر من اللازم.")]
+    public string Governorate { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "اختار المدينة."), MaxLength(100, ErrorMessage = "اسم المدينة طويل أكتر من اللازم.")]
+    public string City { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "عنوان الشركة مطلوب."), MaxLength(300, ErrorMessage = "العنوان طويل أكتر من اللازم.")]
+    public string Address { get; set; } = string.Empty;
+
+    [Required(ErrorMessage = "نشاط الشركة مطلوب."), MaxLength(200, ErrorMessage = "نشاط الشركة طويل أكتر من اللازم.")]
+    public string BusinessActivity { get; set; } = string.Empty;
+
     /// <summary>The recruitment officer — name + phone required, email optional (2026-12-03).</summary>
     [Required(ErrorMessage = "اسم مسئول التوظيف مطلوب."), MaxLength(200, ErrorMessage = "اسم مسئول التوظيف طويل أكتر من اللازم.")]
     public string HiringContactName { get; set; } = string.Empty;

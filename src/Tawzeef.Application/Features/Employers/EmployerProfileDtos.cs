@@ -55,6 +55,9 @@ public class EmployerDocumentFileDto
 
 public class EmployerProfileDto
 {
+    /// <summary>2026-12-16: required company fields still empty (EmployerRequiredFields).</summary>
+    public List<string> MissingRequiredFields { get; set; } = [];
+
     public Guid Id { get; set; }
 
     public string LegalName { get; set; } = string.Empty;

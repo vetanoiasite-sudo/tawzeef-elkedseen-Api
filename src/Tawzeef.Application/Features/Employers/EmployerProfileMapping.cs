@@ -17,6 +17,7 @@ internal static class EmployerProfileMapping
         LegalName = e.LegalName,
         DisplayName = e.DisplayName,
         BusinessActivity = e.BusinessActivity,
+        MissingRequiredFields = EmployerRequiredFields.Missing(e),
         Address = e.Address,
         Governorate = e.Governorate,
         City = e.City,
