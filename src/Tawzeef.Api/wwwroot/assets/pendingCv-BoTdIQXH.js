@@ -1,0 +1,1 @@
+var e=new Map,t={keep:(t,n)=>e.set(t,n),peek:t=>e.get(t)??null,drop:t=>e.delete(t)};export{t};
