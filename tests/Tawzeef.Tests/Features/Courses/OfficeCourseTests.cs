@@ -123,6 +123,26 @@ public class OfficeCourseTests
     }
 
     [Fact]
+    public async Task CourseWithMoney_CantBeDeleted_ButCanBeCancelled()
+    {
+        await using var context = InMemoryDbContextFactory.Create();
+        var (uow, service, officeId) = await ArrangeAsync(context);
+        var id = (await service.CreateAsync(officeId, Course("محاسبة"))).Data!.Id;
+        var payments = new OfficeCoursePaymentService(uow, new FakeFileStorage(), new ConfigurationBuilder().Build());
+        var paid = (await payments.RecordAsync(officeId, id, Guid.NewGuid(),
+            new RecordOfficeCoursePaymentDto { PayerName = "مينا", Amount = 300 }, null, null, null, 0)).Data!;
+
+        var delete = await service.DeleteAsync(officeId, id);
+        Assert.Equal(ResultError.Conflict, delete.Error);
+        Assert.True((await service.CancelAsync(officeId, id)).IsSuccess);
+        Assert.True((await payments.ListAsync(officeId, id)).IsSuccess); // its money page still opens
+
+        // A wrong entry removed -> no money left -> the course can go.
+        await payments.DeleteAsync(officeId, id, paid.Items.Single().Id);
+        Assert.True((await service.DeleteAsync(officeId, id)).IsSuccess);
+    }
+
+    [Fact]
     public async Task Images_OnlyPictures_AndTheCoverComesFirst()
     {
         await using var context = InMemoryDbContextFactory.Create();

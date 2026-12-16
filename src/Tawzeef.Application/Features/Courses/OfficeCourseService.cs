@@ -135,6 +135,10 @@ public class OfficeCourseService(IUnitOfWork uow, IFileStorage fileStorage, ICon
     {
         var course = await LoadAsync(officeId, id, ct);
         if (course is null) return ServiceResult.NotFound("الكورس ده مش موجود.");
+        // 2026-12-16: a deleted course takes its money page with it — its payments stayed in the
+        // accounts with no screen left to check or fix them. Money on it means cancel, not delete.
+        if (await uow.Repository<OfficeCoursePayment>().AnyAsync(p => p.CourseId == course.Id && p.IsActive, ct))
+            return ServiceResult.Conflict("الكورس ده عليه فلوس متسجلة، فمينفعش يتمسح علشان فلوسه متضيعش من الحسابات — دوس «إلغاء الكورس» بدل المسح.");
 
         course.IsActive = false;
         uow.Repository<OfficeCourse>().Update(course);

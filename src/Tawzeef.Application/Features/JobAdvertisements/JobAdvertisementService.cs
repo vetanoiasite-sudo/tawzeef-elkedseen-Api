@@ -1,6 +1,7 @@
 using Tawzeef.Application.Common;
 using Tawzeef.Application.Features.JobAdvertisementPackages;
 using Tawzeef.Application.Features.Notifications;
+using Tawzeef.Application.Features.Refunds;
 using Tawzeef.Domain.Common;
 using Tawzeef.Domain.Contracts;
 using Tawzeef.Domain.Entities.Employers;
@@ -304,6 +305,9 @@ public class JobAdvertisementService(IUnitOfWork uow, INotificationService notif
             package: await LoadPackageAsync(ad.JobAdvertisementPackageId, ct),
             officePaymentContactPhone: office?.PaymentContactPhone,
             languages: await JobAdvertisementRequirements.LoadLanguagesAsync(uow, ad.Id, ct));
+        // 2026-12-16: the company sees the money the office gave back, not just "paid" on a closed ad.
+        if (dto.Payment is not null && payment is not null)
+            dto.Payment.Refund = await PayerRefunds.LoadAsync(uow, AdvertisementKind.Job, payment.Id, ct);
         // 2026-12-08: which company account posted it (owner or a staff member).
         if (ad.CreatedBy is { } createdBy)
             dto.CreatedByName = (await uow.Repository<Domain.Identity.ApplicationUser>().FindAsync(u => u.Id == createdBy, ct: ct))?.FullName;

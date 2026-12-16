@@ -2,6 +2,7 @@ using Microsoft.Extensions.Configuration;
 using Tawzeef.Application.Common;
 using Tawzeef.Application.Features.CommercialAdPackages;
 using Tawzeef.Application.Features.Notifications;
+using Tawzeef.Application.Features.Refunds;
 using Tawzeef.Domain.Common;
 using Tawzeef.Domain.Contracts;
 using Tawzeef.Domain.Entities.Advertisers;
@@ -264,8 +265,12 @@ public class CommercialAdService(IUnitOfWork uow, IFileStorage fileStorage, ICon
         var payment = await uow.Repository<CommercialAdPayment>().FindAsync(p => p.CommercialAdId == ad.Id, ct: ct);
         var office = await uow.Repository<EmploymentOffice>().FindAsync(o => o.Id == ad.OfficeId, ct: ct);
         var package = await LoadPackageAsync(ad.CommercialAdPackageId, ct);
-        return ad.ToDto(payment, officeName: office?.ArName ?? office?.Name, package: package,
+        var dto = ad.ToDto(payment, officeName: office?.ArName ?? office?.Name, package: package,
             officePaymentContactPhone: office?.PaymentContactPhone);
+        // 2026-12-16: the advertiser sees the money the office gave back, not just "paid" on a closed ad.
+        if (dto.Payment is not null && payment is not null)
+            dto.Payment.Refund = await PayerRefunds.LoadAsync(uow, AdvertisementKind.Commercial, payment.Id, ct);
+        return dto;
     }
 
     private async Task<(CommercialAd? Ad, string? Error)> LoadMineAsync(Guid userId, Guid id, CancellationToken ct)

@@ -94,6 +94,25 @@ public class AdvertisementRefundServiceTests
     }
 
     [Fact]
+    public async Task PayerSeesTheRefund_WithoutTheOfficeOnlyTransferImage()
+    {
+        var s = await ArrangeAsync();
+        var paymentId = s.Context.AdvertisementPayments.Single().Id;
+        Assert.Null(await PayerRefunds.LoadAsync(new UnitOfWork(s.Context), AdvertisementKind.Job, paymentId, default));
+
+        await RefundJob(s, RefundMode.Percent, 50);
+
+        var seen = await PayerRefunds.LoadAsync(new UnitOfWork(s.Context), AdvertisementKind.Job, paymentId, default);
+        Assert.NotNull(seen);
+        Assert.Equal((100m, 50m, "EGP"), (seen!.Amount, seen.Percent, seen.Currency));
+        Assert.Equal(string.Empty, seen.ReceiptUrl);
+        Assert.Null(seen.RefundedByName);
+        // The commercial payment of the same office has no refund.
+        var commercialPaymentId = s.Context.CommercialAdPayments.Single().Id;
+        Assert.Null(await PayerRefunds.LoadAsync(new UnitOfWork(s.Context), AdvertisementKind.Commercial, commercialPaymentId, default));
+    }
+
+    [Fact]
     public async Task CommercialRefund_ClosesAd_AndAccountsShowNetTotals()
     {
         var s = await ArrangeAsync();
