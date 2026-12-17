@@ -16,12 +16,41 @@ public class OcrSpaceTextReader(HttpClient http, IConfiguration configuration, I
         var key = configuration["Ocr:ApiKey"];
         if (string.IsNullOrWhiteSpace(key)) return (null, Unavailable);
 
+        // 2026-12-17: a momentary network drop ("No such host is known") made a real try fail —
+        // the file (≤ 1 MB) is kept in memory so a connection failure gets one more try.
+        using var copy = new MemoryStream();
+        await file.CopyToAsync(copy, ct);
+        var bytes = copy.ToArray();
+
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                return await SendAsync(bytes, key, contentType, ct);
+            }
+            catch (HttpRequestException ex) when (attempt == 1 && !ct.IsCancellationRequested)
+            {
+                logger.LogWarning(ex, "OCR.space connection failed, trying once more");
+                await Task.Delay(TimeSpan.FromSeconds(2), ct);
+            }
+            catch (HttpRequestException ex) when (!ct.IsCancellationRequested)
+            {
+                logger.LogWarning(ex, "OCR.space connection failed again");
+                return (null, NoConnection);
+            }
+        }
+    }
+
+    private const string NoConnection = "مقدرناش نوصل لخدمة قراية الـ CV — اتأكد إن النت شغال وجرّب تاني، أو كمّل البيانات بإيدك.";
+
+    private async Task<(string? Text, string? Error)> SendAsync(byte[] bytes, string key, string contentType, CancellationToken ct)
+    {
         using var form = new MultipartFormDataContent();
         form.Add(new StringContent(key), "apikey");
         form.Add(new StringContent(configuration["Ocr:Engine"] ?? "3"), "OCREngine");
         form.Add(new StringContent("true"), "scale");
         form.Add(new StringContent("true"), "detectOrientation");
-        var filePart = new StreamContent(file);
+        var filePart = new ByteArrayContent(bytes);
         filePart.Headers.ContentType = new MediaTypeHeaderValue(contentType);
         // OCR.space decides the file type from the name's extension.
         var ext = contentType switch { "application/pdf" => ".pdf", "image/png" => ".png", "image/webp" => ".webp", _ => ".jpg" };
@@ -53,7 +82,7 @@ public class OcrSpaceTextReader(HttpClient http, IConfiguration configuration, I
                 : [];
             return (string.Join("\n\n", pages!), null);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
+        catch (Exception ex) when (ex is TaskCanceledException or JsonException)
         {
             if (ct.IsCancellationRequested) throw;
             logger.LogWarning(ex, "OCR.space call failed");
